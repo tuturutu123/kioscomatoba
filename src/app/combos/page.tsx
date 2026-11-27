@@ -1,5 +1,6 @@
 import { getActiveCombos, getStoreConfig } from "@/lib/catalog";
 import { ComboCard } from "@/components/combo-card";
+import { AlcoholNotice } from "@/components/alcohol-notice";
 import { MessageCircle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function CombosPage() {
           Precios especiales vigentes hoy en Bv. Sarmiento 1898, Villa María.
         </p>
       </div>
+      <AlcoholNotice className="mb-5 text-center sm:mb-8" />
       {combos.length > 0 ? (
         <div className="snap-row -mx-4 px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-2">
           {combos.map((combo) => (

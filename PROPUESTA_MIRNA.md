@@ -49,6 +49,8 @@ Si querés mandar algo visual sin esperar al prototipo, alcanza con una captura 
 
 **No incluye / se cotiza aparte:** cadeteo, pago online con tarjeta, app nativa, carga masiva de catálogo de 1.000+ productos, redes sociales.
 
+> **Responsabilidad del comercio:** Mirna, como titular del negocio, es la única responsable de los precios y el stock cargados, de preparar y entregar los pedidos, de contar con las habilitaciones municipales/provinciales, del cumplimiento impositivo y tributario, y de revisar con abogado y contador los textos legales publicados antes de la puesta en marcha. El desarrollo entrega el software, la documentación y las verificaciones técnicas; no responde por decisiones comerciales, operativas, fiscales ni legales del comercio.
+
 **Inversión inicial:** $[MONTO_DESARROLLO] (desarrollo, pruebas y puesta en marcha).
 **Mantenimiento:** $[MONTO_MENSUAL]/mes (hosting, base de datos, dominio, actualizaciones y soporte).
 **Forma de pago:** [50% al arrancar / 50% al entregar] · **Plazo estimado:** [N] días hábiles.

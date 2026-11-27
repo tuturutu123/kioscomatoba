@@ -66,6 +66,9 @@ export default async function TermsPage() {
           Las promociones y combos indican sus condiciones, vigencia y limitaciones en la propia
           ficha del producto. La disponibilidad de los productos puede cambiar sin previo aviso.
         </p>
+        <p className="promo-text text-xs font-semibold">
+          Beber con moderación. Prohibida su venta a menores de 18 años.
+        </p>
       </LegalSection>
 
       <LegalSection id="pedido" title="4. Forma de contratar y confirmación">

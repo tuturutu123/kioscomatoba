@@ -67,11 +67,11 @@ export default async function WithdrawalPage() {
         <p>El derecho de arrepentimiento no se aplica, conforme la normativa vigente, a:</p>
         <LegalList
           items={[
-            "Productos perecederos o que por su naturaleza no puedan devolverse (por ejemplo, bebidas, snacks y alimentos una vez entregados).",
+            "Productos perecederos o de rápido deterioro, como hielo o alimentos frescos, y demás bienes que por su naturaleza no puedan devolverse (por ejemplo, bebidas y snacks una vez entregados).",
             "Productos que hayan sido utilizados o consumidos con posterioridad a la compra.",
             "Productos personalizados o fabricados según indicaciones del consumidor.",
             "Compras realizadas con fines de reventa o para integrar procesos productivos o comerciales.",
-            "Los supuestos del artículo 1.116 del Código Civil y Comercial de la Nación, salvo pacto en contrario.",
+            "Los restantes supuestos del artículo 1.116 del Código Civil y Comercial de la Nación, salvo pacto en contrario.",
           ]}
         />
         <p>

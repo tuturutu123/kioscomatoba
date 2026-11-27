@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getCategoriesWithCounts, getProducts } from "@/lib/catalog";
 import { CatalogBrowser } from "@/components/catalog-browser";
+import { AlcoholNotice } from "@/components/alcohol-notice";
 import type { ProductCardData } from "@/components/product-card";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,9 @@ export default async function CatalogPage({
     sort,
   });
   const categories = await getCategoriesWithCounts();
+  const hasAlcohol = products.some(
+    (product) => product.category?.slug === "bebidas-con-alcohol",
+  );
 
   const cards: ProductCardData[] = products.map((product) => ({
     id: product.id,
@@ -50,6 +54,7 @@ export default async function CatalogPage({
           Stock y precios actualizados del local de Bv. Sarmiento 1898, Villa María.
         </p>
       </div>
+      {hasAlcohol && <AlcoholNotice className="mb-4 text-center" />}
       <Suspense fallback={<p className="muted-text">Cargando catálogo...</p>}>
         <CatalogBrowser
           products={cards}

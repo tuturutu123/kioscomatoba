@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, CheckCircle2, MessageCircle } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
+import { AlcoholNotice } from "@/components/alcohol-notice";
 
 export type OrderResult = {
   orderNumber: string;
@@ -232,6 +233,7 @@ export function CheckoutForm({
             placeholder="Ej: sin hielo, timbre roto..."
           />
         </div>
+        <AlcoholNotice />
         <label className="flex items-start gap-2 text-xs leading-relaxed">
           <input
             type="checkbox"
