@@ -1,0 +1,237 @@
+// Kiosco Matoba 24HS — Bv. Sarmiento 1898 (esquina Ituzaingó), Villa María, Córdoba (X5900)
+// Precios en centavos ARS (price, compareAtPrice, subtotal, deliveryFee, total).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum ThemeKey {
+  default
+  navidad
+  ano_nuevo
+  halloween
+  san_valentin
+  mundial
+  dia_amigo
+  primavera
+}
+
+enum DeliveryType {
+  DELIVERY
+  PICKUP
+}
+
+enum PaymentMethod {
+  EFECTIVO
+  TRANSFERENCIA
+}
+
+enum OrderStatus {
+  PENDING
+  PREPARING
+  ON_THE_WAY
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id                  String     @id @default(cuid())
+  name                String     @db.VarChar(120)
+  email               String     @unique @db.VarChar(255)
+  passwordHash        String
+  role                Role       @default(STAFF)
+  twoFactorEnabled    Boolean    @default(false)
+  twoFactorSecret     String? // AES-256-GCM cifrado; nunca se envía al cliente
+  sessionVersion      Int        @default(0) // se incrementa al cambiar password/rol/2FA
+  failedLoginAttempts Int        @default(0)
+  lockedUntil         DateTime?
+  active              Boolean    @default(true)
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  auditLogs           AuditLog[]
+
+  @@index([active, role])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @db.VarChar(120)
+  slug      String    @unique @db.VarChar(120)
+  imageUrl  String?
+  sortOrder Int       @default(0)
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id             String      @id @default(cuid())
+  name           String      @db.VarChar(180)
+  slug           String      @unique @db.VarChar(180)
+  description    String?
+  price          Int // centavos ARS
+  compareAtPrice Int? // centavos ARS, null = sin oferta
+  stock          Int         @default(0)
+  imageUrl       String?
+  categoryId     String
+  category       Category    @relation(fields: [categoryId], references: [id])
+  isActive       Boolean     @default(true)
+  isFeatured     Boolean     @default(false)
+  isOffer        Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  comboItems     ComboItem[]
+  orderItems     OrderItem[]
+
+  @@index([categoryId, isActive])
+  @@index([isActive, isFeatured])
+  @@index([isOffer])
+}
+
+model Combo {
+  id             String      @id @default(cuid())
+  name           String      @db.VarChar(180)
+  slug           String      @unique @db.VarChar(180)
+  description    String?
+  price          Int // centavos ARS (precio cerrado)
+  compareAtPrice Int? // centavos ARS
+  imageUrl       String?
+  badgeText      String?     @db.VarChar(60)
+  isActive       Boolean     @default(true)
+  isFeatured     Boolean     @default(false)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  items          ComboItem[]
+  orderItems     OrderItem[]
+
+  @@index([isActive, isFeatured])
+  @@index([startsAt, endsAt])
+}
+
+model ComboItem {
+  id        String  @id @default(cuid())
+  comboId   String
+  productId String
+  quantity  Int     @default(1)
+  combo     Combo   @relation(fields: [comboId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([comboId, productId])
+  @@index([productId])
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  orderNumber   String        @unique @db.VarChar(20)
+  customerName  String        @db.VarChar(120)
+  customerPhone String        @db.VarChar(40)
+  deliveryType  DeliveryType
+  address       String?       @db.VarChar(300)
+  notes         String?       @db.VarChar(1000)
+  paymentMethod PaymentMethod
+  subtotal      Int
+  deliveryFee   Int           @default(0)
+  total         Int
+  status        OrderStatus   @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  items         OrderItem[]
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id                String   @id @default(cuid())
+  orderId           String
+  productId         String?
+  comboId           String?
+  titleSnapshot     String   @db.VarChar(180)
+  unitPriceSnapshot Int // centavos ARS congelados al crear el pedido
+  quantity          Int
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product           Product? @relation(fields: [productId], references: [id])
+  combo             Combo?   @relation(fields: [comboId], references: [id])
+
+  @@index([orderId])
+}
+
+model ThemeConfig {
+  id                  String          @id @default(cuid())
+  activeTheme         ThemeKey        @default(default)
+  autoScheduleEnabled Boolean         @default(false)
+  topBannerText       String?         @db.VarChar(300)
+  updatedAt           DateTime        @updatedAt
+  schedules           ThemeSchedule[]
+}
+
+model ThemeSchedule {
+  id            String      @id @default(cuid())
+  themeConfigId String
+  themeKey      ThemeKey
+  startsAt      DateTime
+  endsAt        DateTime
+  bannerText    String?     @db.VarChar(300)
+  active        Boolean     @default(true)
+  themeConfig   ThemeConfig @relation(fields: [themeConfigId], references: [id], onDelete: Cascade)
+
+  @@index([themeConfigId, startsAt, endsAt])
+}
+
+model StoreConfig {
+  id              String   @id @default(cuid())
+  whatsappNumber  String   @db.VarChar(30) // 549353...
+  address         String   @db.VarChar(300)
+  mapsUrl         String?
+  deliveryFee     Int      @default(0) // centavos ARS
+  deliveryEnabled Boolean  @default(true)
+  deliveryHours   String?  @db.VarChar(180)
+  transferAlias   String?  @db.VarChar(120)
+  maintenanceMode Boolean  @default(false)
+  // Datos exigidos por la Res. 270/2020 (Mercosur 37/2019) y la Ley 25.326.
+  legalName       String?  @db.VarChar(180) // razón social
+  cuit            String?  @db.VarChar(20)
+  supportEmail    String?  @db.VarChar(255) // atención al consumidor / datos personales
+  updatedAt       DateTime @updatedAt
+}
+
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  bucket    String   @db.VarChar(60)
+  key       String   @db.VarChar(255)
+  count     Int      @default(1)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([bucket, key])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String   @db.VarChar(80)
+  entity    String   @db.VarChar(80)
+  entityId  String?  @db.VarChar(120)
+  metadata  Json?
+  ipAddress String?  @db.VarChar(64)
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#ec4899" stop-opacity="0.08" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="#17152a" />
+  <rect width="400" height="400" fill="url(#g)" />
+  <circle cx="200" cy="172" r="58" fill="none" stroke="#a855f7" stroke-opacity="0.45" stroke-width="3" />
+  <path d="M168 172h64M200 140v64" stroke="#ec4899" stroke-opacity="0.5" stroke-width="3" />
+  <text x="200" y="290" text-anchor="middle" fill="#f8f7ff" fill-opacity="0.7" font-family="sans-serif" font-size="26" font-weight="800">MATOBA</text>
+</svg>

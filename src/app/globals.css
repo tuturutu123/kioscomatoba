@@ -1,0 +1,353 @@
+@import "tailwindcss";
+
+/* Base permanente: Matoba nocturno neón. Las festividades solo sobreescriben variables. */
+:root {
+  --mx: 50%;
+  --my: 25%;
+  --bg-page: #0b0a14;
+  --bg-hero: #131122;
+  --surface: #17152a;
+  --surface-2: #1e1b34;
+  --border-color: rgba(168, 85, 247, 0.28);
+  --text-main: #f8f7ff;
+  --text-muted: #a8a3c4;
+  --accent-primary: #a855f7;
+  --accent-secondary: #ec4899;
+  --badge-promo: #facc15;
+  --banner-bg: #1a0f2e;
+}
+
+[data-theme="navidad"] {
+  --bg-hero: #0d1f16;
+  --surface: #10231a;
+  --surface-2: #173024;
+  --border-color: rgba(248, 113, 113, 0.32);
+  --accent-primary: #22c55e;
+  --accent-secondary: #ef4444;
+  --badge-promo: #fbbf24;
+  --banner-bg: #7f1d1d;
+}
+
+[data-theme="ano_nuevo"] {
+  --bg-hero: #0a0a0a;
+  --surface: #141414;
+  --surface-2: #1d1d1d;
+  --border-color: rgba(250, 204, 21, 0.35);
+  --accent-primary: #facc15;
+  --accent-secondary: #ffffff;
+  --badge-promo: #fde047;
+  --banner-bg: #111111;
+}
+
+[data-theme="halloween"] {
+  --bg-hero: #100b16;
+  --surface: #17101f;
+  --surface-2: #21152e;
+  --border-color: rgba(249, 115, 22, 0.35);
+  --accent-primary: #f97316;
+  --accent-secondary: #a855f7;
+  --badge-promo: #fb923c;
+  --banner-bg: #2a0f2e;
+}
+
+[data-theme="san_valentin"] {
+  --bg-hero: #1a0b16;
+  --surface: #21101d;
+  --surface-2: #2c1527;
+  --border-color: rgba(236, 72, 153, 0.35);
+  --accent-primary: #f43f5e;
+  --accent-secondary: #ec4899;
+  --badge-promo: #fda4af;
+  --banner-bg: #3f0d2d;
+}
+
+[data-theme="mundial"] {
+  --bg-hero: #0a1430;
+  --surface: #101d3d;
+  --surface-2: #172a52;
+  --border-color: rgba(96, 165, 250, 0.38);
+  --accent-primary: #60a5fa;
+  --accent-secondary: #facc15;
+  --badge-promo: #fde047;
+  --banner-bg: #0c2a63;
+}
+
+[data-theme="dia_amigo"] {
+  --bg-hero: #07152b;
+  --surface: #0d2040;
+  --surface-2: #142d54;
+  --border-color: rgba(34, 211, 238, 0.35);
+  --accent-primary: #22d3ee;
+  --accent-secondary: #3b82f6;
+  --badge-promo: #facc15;
+  --banner-bg: #08203f;
+}
+
+[data-theme="primavera"] {
+  --bg-hero: #0c1b14;
+  --surface: #11261b;
+  --surface-2: #183426;
+  --border-color: rgba(74, 222, 128, 0.32);
+  --accent-primary: #4ade80;
+  --accent-secondary: #fb7185;
+  --badge-promo: #fde047;
+  --banner-bg: #123323;
+}
+
+@theme inline {
+  --color-background: var(--bg-page);
+  --color-foreground: var(--text-main);
+  --color-surface: var(--surface);
+  --color-muted: var(--text-muted);
+  --color-primary: var(--accent-primary);
+  --color-secondary: var(--accent-secondary);
+  --color-promo: var(--badge-promo);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg-page);
+  color: var(--text-main);
+}
+
+/* Halo sutil que sigue al mouse (solo puntero fino, desactivado con reduced-motion). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    color-mix(in srgb, var(--accent-primary) 14%, transparent),
+    transparent 70%
+  );
+}
+
+.cursor-dot {
+  position: fixed;
+  left: -4px;
+  top: -4px;
+  z-index: 60;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--accent-secondary);
+  box-shadow: 0 0 14px 4px color-mix(in srgb, var(--accent-secondary) 55%, transparent);
+  will-change: transform;
+}
+
+@keyframes matoba-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes matoba-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes matoba-slide-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes matoba-pop {
+  0% { transform: scale(0.8); opacity: 0; }
+  70% { transform: scale(1.06); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes matoba-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@keyframes matoba-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 12px color-mix(in srgb, var(--badge-promo) 60%, transparent); }
+  50% { opacity: 0.7; box-shadow: 0 0 22px color-mix(in srgb, var(--badge-promo) 90%, transparent); }
+}
+
+.anim-fade-up { animation: matoba-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-fade-in { animation: matoba-fade-in 340ms ease-out both; }
+.anim-slide-in { animation: matoba-slide-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-pop { animation: matoba-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-pulse { animation: matoba-pulse 2.4s ease-in-out infinite; }
+
+/* Reveal escalonado sin JS: usa la línea de tiempo de scroll cuando el navegador la soporta. */
+.reveal {
+  animation: matoba-fade-up 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 22%;
+}
+@supports not (animation-timeline: view()) {
+  .reveal { animation: none; }
+}
+
+/* El navegador salta el pintado de secciones fuera de pantalla en móviles lentos. */
+.defer-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+.card-hover {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease,
+    border-color 220ms ease, background-color 220ms ease;
+}
+.card-hover:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent-primary);
+  box-shadow: 0 12px 36px rgba(168, 85, 247, 0.2);
+}
+.card-hover:active { transform: translateY(-1px) scale(0.99); }
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+  animation: matoba-shimmer 1.4s infinite;
+}
+
+.snap-row {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.snap-row::-webkit-scrollbar { display: none; }
+.snap-row > * { scroll-snap-align: start; flex: 0 0 auto; }
+
+.bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (hover: none), (pointer: coarse) {
+  body::before, .cursor-dot { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  body::before, .cursor-dot { display: none; }
+}
+
+.matoba-hero {
+  background:
+    radial-gradient(circle at 18% 25%, color-mix(in srgb, var(--accent-primary) 26%, transparent), transparent 55%),
+    radial-gradient(circle at 82% 15%, color-mix(in srgb, var(--accent-secondary) 18%, transparent), transparent 50%),
+    var(--bg-hero);
+}
+
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+}
+
+.muted-text {
+  color: var(--text-muted);
+}
+
+.accent-text {
+  color: var(--accent-primary);
+}
+
+.promo-text {
+  color: var(--badge-promo);
+}
+
+.top-banner {
+  background: var(--banner-bg);
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.btn-primary {
+  background: var(--accent-primary);
+  color: #0b0a14;
+  font-weight: 800;
+}
+
+.btn-primary:hover {
+  background: var(--accent-secondary);
+}
+
+.btn-outline {
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+}
+
+.btn-outline:hover {
+  background: var(--surface-2);
+}
+
+.input-field {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+}
+
+.input-field:focus {
+  outline: 2px solid var(--accent-primary);
+}
+
+.price-text {
+  color: var(--text-main);
+  font-weight: 800;
+}
+
+.product-placeholder {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 35%, transparent), transparent),
+    var(--surface-2);
+}
+
+/* Los documentos legales deben poder guardarse en PDF sin alteraciones. */
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .top-banner,
+  header,
+  footer,
+  .bottom-nav,
+  .no-print {
+    display: none !important;
+  }
+  .surface-card {
+    background: #fff !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+  .accent-text,
+  .promo-text,
+  .muted-text {
+    color: #000 !important;
+  }
+  a {
+    color: #000 !important;
+    text-decoration: underline;
+  }
+}
