@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      # Valor ficticio solo para `prisma generate` y la recolección de datos del build.
+      # Nunca se usa para conectarse a una base real.
+      DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build?schema=public
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Lint, tipos, unit tests, build y auditoría
+        run: npm run verify
+
+  # El QA E2E requiere DB y R2 reales; se ejecuta de forma explícita con:
+  #   npm run build && npm run test:e2e

@@ -72,6 +72,7 @@ Los pasos completos de DNS en Cloudflare, variables obligatorias y creación del
 
 | Comando | Uso |
 | --- | --- |
+| `npm run verify` | Lint + tipos + 36 tests unitarios + build + auditoría en un solo comando (lo que corre CI) |
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm run lint` | ESLint (config plana de Next 16) |
 | `npm run build` | Build de producción |
@@ -88,6 +89,7 @@ Los pasos completos de DNS en Cloudflare, variables obligatorias y creación del
 
 ### QA
 
+- **CI:** `.github/workflows/ci.yml` corre `npm run verify` en cada push/PR a `main` con Node 22 y una `DATABASE_URL` ficticia solo para generar Prisma y compilar. El E2E queda manual porque necesita DB y R2 reales.
 - **Unitario:** `npm test` (Vitest, entorno Node, sin DB). Cubre importes URLs permitidas, IP detrás de proxy, esquemas Zod, sesiones/cifrado/2FA/rate limit, resolución de tema y textos legales.
 - **E2E:** `npm run build && npm run test:e2e`. La suite usa `scripts/e2e-server.mjs` para servir `.next/standalone/server.js` en el puerto 3005 (nunca `next dev`), inyecta IPs sintéticas por test y falla ante `pageerror`, `console.error`, HTTP ≥ 500 u overflow horizontal en móvil. `global-teardown` restaura DB, tema y `public/uploads`.
 - **Estabilidad visual:** las tarjetas usan un fade-in de opacidad único (sin `animation-timeline: view()` ni transforms animados) para que el hover no pelee con la animación y ninguna tarjeta quede invisible al scrollear rápido o volver atrás. Se eliminaron `content-visibility` y el halo estático heredado del cursor.
