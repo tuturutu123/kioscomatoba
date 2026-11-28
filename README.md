@@ -9,9 +9,11 @@ La especificación completa está en [`SPEC.md`](./SPEC.md). El texto listo para
 - [x] **Fase 1 — Base y seguridad:** Prisma 7 + PostgreSQL, seed realista, headers de seguridad, CSP con nonce, login con cookies HttpOnly, rate limiting atómico en PostgreSQL, bloqueo por intentos fallidos, 2FA TOTP opcional, revocación de sesiones y `AuditLog`.
 - [x] **Fase 2 — Tienda pública:** tema nocturno permanente con variables CSS y schedules desactivados; home, catálogo con buscador/filtros, combos, carrito persistido, checkout dentro del drawer y `POST /api/orders` transaccional (stock atómico, `MTB-XXXX`, link `wa.me`).
 - [x] **Fase 3 — Panel administrativo:** dashboard con KPIs, ABM de productos/categorías/combos, edición inline de precio y stock, aumentos masivos con previsualización, pedidos (con devolución de stock al cancelar), festividades, configuración, auditoría, usuarios y carga de imágenes validada.
-- [x] **Fase 4 — Cierre de producción:** validación de entorno, uploads en Vercel Blob, service worker sin caché privada, páginas de error/SEO, `theme-color` por festividad, guard estricto de `/admin/usuarios` y QA HTTP sobre datos reales.
+- [x] **Fase 4 — Cierre de producción:** validación de entorno, uploads en Cloudflare R2, service worker sin caché privada, páginas de error/SEO, `theme-color` por festividad, guard estricto de `/admin/usuarios` y QA HTTP sobre datos reales.
 - [x] **Fase 5 — Marco legal:** contratos de adhesión, privacidad, cookies, botón de arrepentimiento y aviso de uso de IA publicados y enlazados desde el footer, el hero y el checkout; datos del proveedor editables en `/admin/configuracion`.
-- [ ] **Pendiente para el deploy:** reemplazar los valores de desarrollo por los datos reales de Mirna (razón social, CUIT, email de atención, WhatsApp, alias, delivery, catálogo final) y aprovisionar PostgreSQL administrada + `BLOB_READ_WRITE_TOKEN` + dominio.
+- [x] **Fase 6 — Deploy portable:** `output: "standalone"`, Dockerfile multi-stage no-root con `PORT` dinámico, `docker-compose.yml` con PostgreSQL y migraciones one-shot, healthcheck `/api/health`, IP real detrás de Cloudflare y allowlist de imágenes R2.
+- [x] **Fase 7 — QA y cierre:** 36 tests unitarios (Vitest) + 16 E2E (Playwright) contra el build `standalone`, limpieza determinista y `npm run deploy:check` como preflight.
+- [ ] **Pendiente para el deploy (datos, no código):** completar en `/admin/configuracion` la razón social, CUIT, email de atención, WhatsApp, alias, horarios/costo de delivery y catálogo final con precios reales; aprovisionar PostgreSQL + Cloudflare R2 + dominio en Railway o VPS. `npm run deploy:check` lista lo que falta sin inventar valores.
 
 ## Puesta en marcha
 
@@ -33,17 +35,38 @@ npm run dev
 
 | Variable | Uso |
 | --- | --- |
-| `DATABASE_URL` | URL de PostgreSQL (usar pooler en serverless) |
-| `DATABASE_POOL_MAX` | Conexiones por instancia; default `3` |
+| `DATABASE_URL` | URL de PostgreSQL; `DATABASE_POOL_MAX` limita conexiones por instancia (default `3`) |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` / `APP_PORT` | Solo para el `docker-compose.yml` de referencia |
 | `AUTH_SECRET` | Firma JWT y cifrado 2FA; mínimo 32 caracteres, generarlo aleatorio |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | Admin inicial creado por el seed |
-| `RATE_LIMIT_STORE` | `db` (recomendado) o `memory` (solo Node/Docker persistente) |
+| `RATE_LIMIT_STORE` | `db` (recomendado) o `memory` (una sola instancia persistente) |
+| `TRUST_CLOUDFLARE` / `TRUST_PROXY` | `1` para usar `cf-connecting-ip` / `x-forwarded-for` como IP real; sin ellos se usa `unknown` (falla cerrado) |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` / `R2_PUBLIC_URL` | Cloudflare R2; **obligatorias en producción** para subir imágenes |
+| `NEXT_PUBLIC_R2_PUBLIC_URL` | Mismo valor que `R2_PUBLIC_URL`; lo necesita el carrito en el navegador |
 | `WHATSAPP_NUMBER` | Número que recibe los pedidos (`549353…`) |
 | `STORE_ADDRESS` / `STORE_MAPS_URL` | Dirección y mapa reales |
 | `TRANSFER_ALIAS` / `DELIVERY_FEE_CENTS` / `DELIVERY_HOURS` | Datos del checkout y horarios informados |
 | `LEGAL_NAME` / `LEGAL_CUIT` / `SUPPORT_EMAIL` | Razón social, CUIT (11 dígitos) y correo de atención; también editables en `/admin/configuracion` |
-| `BLOB_READ_WRITE_TOKEN` | Obligatorio en producción para subir imágenes |
 | `NEXT_PUBLIC_SITE_URL` | Dominio público para canonical, sitemap, robots y Open Graph |
+
+## Deploy portable (Railway / Coolify / Dokploy)
+
+El `Dockerfile` compila con Node 22 Alpine y genera `output: "standalone"`. Corre como usuario `nextjs` (no-root), escucha en `HOSTNAME=0.0.0.0` y respeta el `PORT` que inyecta la plataforma. El healthcheck del contenedor usa `/api/health`.
+
+```bash
+docker build -t kioscomatoba .
+docker run --rm -p 3000:3000 --env-file .env kioscomatoba        # local
+docker compose up -d --build                                     # VPS (DB + migrate + app)
+npm run db:deploy                                                # migraciones ( Railway: railway run npm run db:deploy )
+npm run db:seed                                                  # SOLO una vez: catálogo, config y admin inicial
+npm run start:prod                                               # sirve .next/standalone/server.js
+```
+
+En VPS, `docker compose up -d --build` levanta PostgreSQL 16 con volumen persistente, ejecuta las migraciones en un servicio `migrate` one-shot y recién después arranca la app. El seed **nunca** corre automáticamente.
+
+`GET /api/health` consulta `SELECT 1` en PostgreSQL: devuelve `200` con `{"status":"ok","database":"up"}` o `503` si la DB no responde. Está fuera del proxy de autenticación y envía `Cache-Control: no-store`.
+
+Los pasos completos de DNS en Cloudflare, variables obligatorias y creación del admin están en [`RESUMEN_Y_COSTOS.md`](./RESUMEN_Y_COSTOS.md#5-paso-a-paso-para-publicar).
 
 ## Comandos útiles
 
@@ -52,11 +75,22 @@ npm run dev
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm run lint` | ESLint (config plana de Next 16) |
 | `npm run build` | Build de producción |
+| `npm test` | 36 tests unitarios (Vitest, lógica pura y regresiones de seguridad) |
+| `npm run test:e2e` | 16 tests E2E (Playwright) contra `.next/standalone`, desktop + móvil 390×844 |
+| `npm run deploy:check` | Preflight: variables, R2, DB, admin y datos de negocio pendientes |
 | `npm run db:generate` | Regenerar Prisma Client tras cambiar el schema |
 | `npm run db:migrate` | Migración de desarrollo interactiva |
 | `npm run db:deploy` | Aplicar migraciones en producción |
+| `npm run db:seed` | Crear/actualizar catálogo, configuración y admin (solo una vez) |
+| `npm run start:prod` | Servir el build `standalone` (`node server.js`) |
 | `npm run db:studio` | Explorar la base de datos |
 | `npm audit --audit-level=high` | Auditoría de dependencias |
+
+### QA
+
+- **Unitario:** `npm test` (Vitest, entorno Node, sin DB). Cubre importes URLs permitidas, IP detrás de proxy, esquemas Zod, sesiones/cifrado/2FA/rate limit, resolución de tema y textos legales.
+- **E2E:** `npm run build && npm run test:e2e`. La suite usa `scripts/e2e-server.mjs` para servir `.next/standalone/server.js` en el puerto 3005 (nunca `next dev`), inyecta IPs sintéticas por test y falla ante `pageerror`, `console.error`, HTTP ≥ 500 u overflow horizontal en móvil. `global-teardown` restaura DB, tema y `public/uploads`.
+- **Estabilidad visual:** las tarjetas usan un fade-in de opacidad único (sin `animation-timeline: view()` ni transforms animados) para que el hover no pelee con la animación y ninguna tarjeta quede invisible al scrollear rápido o volver atrás. Se eliminaron `content-visibility` y el halo estático heredado del cursor.
 
 > Si el PostgreSQL embebido de desarrollo corta conexiones (`P1017` / `Server has closed the connection`), `src/lib/prisma.ts` reintenta y recrea el pool. Para reiniciar el servicio: `npx prisma dev stop matoba` y luego `npx prisma dev --detach --name matoba` (los datos se conservan; si se usa `rm`, correr `npm run db:seed`).
 
@@ -70,9 +104,10 @@ npm run dev
 - 2FA TOTP opcional con el secreto cifrado AES-256-GCM en la DB.
 - CSP con nonce por request, HSTS en producción, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` para `/admin/*` y `must-revalidate` para `/sw.js`.
 - Auditoría de login, bloqueos, cambios de stock/precio, aumentos masivos, configuración y 2FA en `AuditLog`.
-- Imágenes remotas: allowlist HTTPS en componentes y validación de `imageUrl` en el panel. Las subidas se validan por MIME + magic bytes (JPG/PNG/WebP, ≤2 MB), se guardan con nombre UUID y se rechazan SVG/HTML.
+- Imágenes remotas: allowlist HTTPS en componentes y validación de `imageUrl` en el panel. Las subidas se validan por MIME + magic bytes (JPG/PNG/WebP, ≤2 MB), se guardan con nombre UUID en Cloudflare R2 y se rechazan SVG/HTML.
+- La IP del cliente se toma de `cf-connecting-ip` o `x-forwarded-for` solo cuando el operador activa `TRUST_CLOUDFLARE` / `TRUST_PROXY`; se valida que sea una IP real para evitar spoofing trivial.
 
-> En producción los uploads usan Vercel Blob (`put()`), porque el filesystem es de solo lectura. Sin `BLOB_READ_WRITE_TOKEN`, el endpoint responde `503`; el fallback a `public/uploads` existe solo en desarrollo y está ignorado por Git.
+> En producción los uploads usan `@aws-sdk/client-s3` contra Cloudflare R2 (`endpoint https://<account>.r2.cloudflarestorage.com`, `region auto`). Sin las cinco variables `R2_*`, el endpoint responde `503`; el fallback a `public/uploads` existe solo en desarrollo y está ignorado por Git.
 
 > Los precios se guardan en **centavos ARS** (`Int`). El servidor recalcula siempre los totales y descuenta/reintegra stock dentro de transacciones; el navegador nunca envía precios de confianza.
 

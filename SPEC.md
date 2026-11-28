@@ -16,7 +16,8 @@
 - **Zod 4** para validación estricta (`.strict()`) en cliente y servidor.
 - **Auth:** JWT HS256 (`jose`) en cookie `HttpOnly` + `bcryptjs` coste 12 + TOTP 2FA opcional (`otplib`), con cifrado AES-256-GCM del secreto 2FA.
 - **Lucide React** para iconografía.
-- **Imágenes:** Vercel Blob en producción (`BLOB_READ_WRITE_TOKEN` obligatorio), fallback local solo en desarrollo; permite HTTPS de dominios autorizados en `imageUrl`.
+- **Imágenes:** Cloudflare R2 vía `@aws-sdk/client-s3` en producción (cinco variables `R2_*` obligatorias), fallback local solo en desarrollo; permite HTTPS de dominios autorizados en `imageUrl`.
+- **Deploy:** Next.js `output: "standalone"` + Dockerfile multi-stage (Node 22 Alpine, no-root, `PORT` dinámico) para Railway o VPS con Coolify/Dokploy; PostgreSQL en contenedor o administrado; healthcheck `/api/health`.
 
 ## 3. Diseño e identidad visual
 ### Tema base `default` — Matoba Nocturno Neón
@@ -82,7 +83,7 @@ Convención: **`price` y `compareAtPrice` se guardan en centavos ARS** (`Int`). 
 3. **Integridad de precios:** `POST /api/orders` ignora precios del cliente; recalcula dentro de transacción y descuenta stock con combinaciones de productos/combos.
 4. **Rate limiting:** login 5/15 min por IP+email **y por cuenta global** (evita evadirlo rotando `X-Forwarded-For`) y pedidos 10/10 min por IP. UPSERT atómico en `RateLimitHit` (`RATE_LIMIT_STORE="db"`); en producción falla cerrado si la DB no responde. El límite de login se consume antes del honeypot; los fallos de password y TOTP cuentan para el lockout de 15 min tras 5 intentos, con `FOR UPDATE` para no perder incrementos concurrentes.
 5. **Headers:** CSP **con nonce por request** (generado en `proxy.ts`), HSTS en producción, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cache-Control: no-store` en `/admin/*`.
-6. **Uploads:** endpoint autenticado, ≤2 MB, MIME `jpeg|png|webp`, verificación de magic bytes (incluido `WEBP`), UUID para el nombre, SVG/HTML prohibidos. Vercel Blob en producción; sin token, `503`.
+6. **Uploads:** endpoint autenticado, ≤2 MB, MIME `jpeg|png|webp`, verificación de magic bytes (incluido `WEBP`), UUID para el nombre, SVG/HTML prohibidos. Cloudflare R2 (S3) en producción; sin las variables `R2_*`, `503`. La IP se resuelve solo desde headers confiables (`cf-connecting-ip` / `x-forwarded-for` con `TRUST_*`).
 7. **Sin vulnerabilidades básicas:** cero `dangerouslySetInnerHTML`, cero SQL raw concatenado, secretos solo en `.env` validados por Zod (`.env.example` sin placeholders aceptados), cookies `HttpOnly`/`Secure` en prod/`SameSite=Lax`.
 8. **Auditoría:** login ok/fallo/bloqueo/límite, 2FA, cambios de precio, aumentos masivos, cambios de tema, configuración, usuarios y pedidos → `AuditLog` con usuario, acción, IP y timestamp.
 9. **Service worker:** solo rutas públicas; ignora `/admin`, `/api` y `_next`; nunca cachea respuestas `private`/`no-store`; fallback real `offline.html`.
@@ -95,10 +96,11 @@ Convención: **`price` y `compareAtPrice` se guardan en centavos ARS** (`Int`). 
 5. **[x] Marco legal:** páginas `/terminos`, `/privacidad`, `/cookies`, `/arrepentimiento` e `/ia`, aceptación en checkout y campos legales en `StoreConfig`; trámites externos (AAIP, abogado/contador) quedan documentados en `RESUMEN_Y_COSTOS.md`.
 
 ## 8. Puesta en producción (checklist)
-- [ ] PostgreSQL administrada con pooler y `npm run db:deploy`.
+- [ ] PostgreSQL (administrado o contenedor) con `npm run db:deploy`; `/api/health` en verde.
 - [ ] `AUTH_SECRET` aleatorio, `ADMIN_PASSWORD` seguro y seed ejecutado con datos finales.
 - [ ] WhatsApp real `549353…`, alias de transferencia, costo/horarios de delivery y catálogo definitivo.
-- [ ] `BLOB_READ_WRITE_TOKEN` y `NEXT_PUBLIC_SITE_URL` configurados.
+- [ ] Las cinco variables `R2_*`, `NEXT_PUBLIC_R2_PUBLIC_URL` y `NEXT_PUBLIC_SITE_URL` configuradas; `TRUST_CLOUDFLARE`/`TRUST_PROXY` según el proxy.
+- [ ] `npm run test:e2e` en verde contra build de producción (consola sin errores, sin overflow mobile).
 - [ ] Dominio, HTTPS y variables de entorno cargadas en la plataforma.
 - [ ] Smoke test de pedido real (delivery + retiro) y verificación del mensaje en WhatsApp.
 - [ ] Datos legales reales cargados, base inscripta en AAIP y textos revisados por abogado/contador.

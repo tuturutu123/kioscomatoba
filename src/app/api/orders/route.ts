@@ -3,20 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ORDER_RATE_LIMIT, orderSchema } from "@/lib/validation";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
 const MAX_ITEMS = 50;
 
 type CartLine = { kind: "product" | "combo"; id: string; quantity: number };
-
-function clientIp(request: NextRequest) {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
-}
 
 function errorMessage(error: unknown) {
   if (error instanceof Error && error.message.startsWith("VALIDACION:")) {
@@ -28,7 +21,7 @@ function errorMessage(error: unknown) {
 export async function POST(request: NextRequest) {
   const rate = await consumeRateLimit({
     bucket: "orders",
-    key: clientIp(request),
+    key: getClientIp(request),
     limit: ORDER_RATE_LIMIT.limit,
     windowMs: ORDER_RATE_LIMIT.windowMs,
   });

@@ -1,11 +1,33 @@
+import { isIP } from "node:net";
 import { NextResponse, type NextRequest } from "next/server";
 import type { z } from "zod";
 
+function firstValidIp(header: string | null): string | null {
+  const candidate = header?.split(",")[0]?.trim() ?? "";
+  return candidate && isIP(candidate) ? candidate.slice(0, 64) : null;
+}
+
+/**
+ * IP del cliente detrás de Cloudflare + Railway/Dokploy.
+ *
+ * - `cf-connecting-ip` solo se acepta si el operador activó `TRUST_CLOUDFLARE=1`.
+ * - `x-forwarded-for` / `x-real-ip` solo se aceptan con `TRUST_PROXY=1` (o en desarrollo).
+ * - Sin esas marcas se devuelve `unknown`: agrupa a todos en el mismo bucket de rate
+ *   limit (falla cerrado) antes que permitir que cualquier visitante falsifique su IP.
+ * El proxy inverso debe SOBRESCRIBIR `x-forwarded-for`, no limitarse a agregarle valores.
+ */
 export function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const realIp = request.headers.get("x-real-ip");
-  const candidate = forwarded?.split(",")[0]?.trim() || realIp || "unknown";
-  return candidate.slice(0, 64);
+  if (process.env.TRUST_CLOUDFLARE === "1") {
+    const cfIp = firstValidIp(request.headers.get("cf-connecting-ip"));
+    if (cfIp) return cfIp;
+  }
+  if (process.env.TRUST_PROXY === "1" || process.env.NODE_ENV !== "production") {
+    const forwarded = firstValidIp(request.headers.get("x-forwarded-for"));
+    if (forwarded) return forwarded;
+    const realIp = firstValidIp(request.headers.get("x-real-ip"));
+    if (realIp) return realIp;
+  }
+  return "unknown";
 }
 
 export async function parseJson<T extends z.ZodType>(

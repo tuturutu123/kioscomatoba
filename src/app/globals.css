@@ -2,8 +2,6 @@
 
 /* Base permanente: Matoba nocturno neón. Las festividades solo sobreescriben variables. */
 :root {
-  --mx: 50%;
-  --my: 25%;
   --bg-page: #0b0a14;
   --bg-hero: #131122;
   --surface: #17152a;
@@ -115,35 +113,6 @@ body {
   color: var(--text-main);
 }
 
-/* Halo sutil que sigue al mouse (solo puntero fino, desactivado con reduced-motion). */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(
-    420px circle at var(--mx) var(--my),
-    color-mix(in srgb, var(--accent-primary) 14%, transparent),
-    transparent 70%
-  );
-}
-
-.cursor-dot {
-  position: fixed;
-  left: -4px;
-  top: -4px;
-  z-index: 60;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  pointer-events: none;
-  opacity: 0;
-  background: var(--accent-secondary);
-  box-shadow: 0 0 14px 4px color-mix(in srgb, var(--accent-secondary) 55%, transparent);
-  will-change: transform;
-}
-
 @keyframes matoba-fade-up {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
@@ -180,20 +149,15 @@ body::before {
 .anim-pop { animation: matoba-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .anim-pulse { animation: matoba-pulse 2.4s ease-in-out infinite; }
 
-/* Reveal escalonado sin JS: usa la línea de tiempo de scroll cuando el navegador la soporta. */
+/*
+ * Reveal determinista: una sola animación de opacidad al entrar.
+ * ANTES se usaba `animation-timeline: view()` con transform: al scrollear rápido,
+ * volver atrás o hacer hover, las tarjetas podían quedar invisibles o saltar
+ * porque el keyframe peleaba con `.card-hover:hover { transform: ... }`.
+ * Ahora la animación no toca transform y siempre termina en opacity: 1.
+ */
 .reveal {
-  animation: matoba-fade-up 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-timeline: view();
-  animation-range: entry 0% cover 22%;
-}
-@supports not (animation-timeline: view()) {
-  .reveal { animation: none; }
-}
-
-/* El navegador salta el pintado de secciones fuera de pantalla en móviles lentos. */
-.defer-section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 520px;
+  animation: matoba-fade-in 300ms ease-out both;
 }
 
 .card-hover {
@@ -239,9 +203,8 @@ body::before {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
-@media (hover: none), (pointer: coarse) {
-  body::before, .cursor-dot { display: none; }
-}
+/* Fondo bloqueado mientras el carrito está abierto (sin estilos inline). */
+body.drawer-open { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -250,7 +213,6 @@ body::before {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  body::before, .cursor-dot { display: none; }
 }
 
 .matoba-hero {

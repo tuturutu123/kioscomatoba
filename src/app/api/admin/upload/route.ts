@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { put } from "@vercel/blob";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { NextResponse, type NextRequest } from "next/server";
 import { auditAdmin, requireAdmin } from "@/lib/admin-api";
 
@@ -17,6 +17,47 @@ const ALLOWED = {
   },
   "image/webp": { extension: "webp", magic: [0x52, 0x49, 0x46, 0x46] },
 } as const;
+
+type R2Config = {
+  client: S3Client;
+  bucket: string;
+  publicUrl: string;
+};
+
+function r2Config(): R2Config | null {
+  const accountId = process.env.R2_ACCOUNT_ID;
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+  const bucket = process.env.R2_BUCKET_NAME;
+  const publicUrl = process.env.R2_PUBLIC_URL;
+
+  if (!accountId && !accessKeyId && !secretAccessKey && !bucket && !publicUrl) {
+    return null;
+  }
+  if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicUrl) {
+    throw new Error("Configuración R2 incompleta: revisar las cinco variables R2_*");
+  }
+  let origin: URL;
+  try {
+    origin = new URL(publicUrl);
+  } catch {
+    throw new Error("R2_PUBLIC_URL no es una URL válida");
+  }
+  if (origin.protocol !== "https:") {
+    throw new Error("R2_PUBLIC_URL debe usar HTTPS");
+  }
+
+  return {
+    client: new S3Client({
+      region: "auto",
+      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      forcePathStyle: true,
+      credentials: { accessKeyId, secretAccessKey },
+    }),
+    bucket,
+    publicUrl: origin.toString().replace(/\/$/, ""),
+  };
+}
 
 export async function POST(request: NextRequest) {
   const auth = await requireAdmin(request);
@@ -61,20 +102,43 @@ export async function POST(request: NextRequest) {
   }
 
   const filename = `${randomUUID()}.${rule.extension}`;
+  const key = `productos/${filename}`;
   let imageUrl: string;
 
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    // Producción / serverless: filesystem de solo lectura, storage de objetos.
-    const blob = await put(`productos/${filename}`, file, {
-      access: "public",
-      contentType: file.type,
-      addRandomSuffix: false,
-    });
-    imageUrl = blob.url;
+  let storage: R2Config | null;
+  try {
+    storage = r2Config();
+  } catch (error) {
+    console.error("[upload] configuración R2 inválida", error);
+    return NextResponse.json(
+      { error: "Configuración de imágenes inválida en el servidor" },
+      { status: 503 },
+    );
+  }
+
+  if (storage) {
+    try {
+      await storage.client.send(
+        new PutObjectCommand({
+          Bucket: storage.bucket,
+          Key: key,
+          Body: bytes,
+          ContentType: file.type,
+          CacheControl: "public, max-age=31536000, immutable",
+        }),
+      );
+      imageUrl = `${storage.publicUrl}/${key}`;
+    } catch (error) {
+      console.error("[upload] error al subir a R2", error);
+      return NextResponse.json(
+        { error: "No se pudo guardar la imagen. Intentá de nuevo." },
+        { status: 502 },
+      );
+    }
   } else {
     if (process.env.NODE_ENV === "production") {
       return NextResponse.json(
-        { error: "BLOB_READ_WRITE_TOKEN no configurado en producción" },
+        { error: "Cloudflare R2 no está configurado en producción" },
         { status: 503 },
       );
     }

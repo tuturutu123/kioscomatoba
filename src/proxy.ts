@@ -4,13 +4,35 @@ import {
   verifySessionToken,
 } from "@/lib/session-token";
 
+function r2ImgSource(): string | null {
+  const publicUrl = process.env.R2_PUBLIC_URL;
+  if (!publicUrl) return null;
+  try {
+    const url = new URL(publicUrl);
+    return url.protocol === "https:" ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 function buildCsp(nonce: string) {
   const isDev = process.env.NODE_ENV === "development";
+  const imageSources = [
+    "'self'",
+    "blob:",
+    "data:",
+    "https://*.r2.dev",
+    ...(r2ImgSource() ? [r2ImgSource()!] : []),
+    "https://*.supabase.co",
+    "https://lh3.googleusercontent.com",
+  ].join(" ");
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-inline'" : ""}`,
-    "img-src 'self' blob: data: https://*.public.blob.vercel-storage.com https://*.supabase.co https://lh3.googleusercontent.com",
+    // next/image emite `style="color:transparent"`; se permite SOLO ese hash.
+    // `unsafe-hashes` es necesario para atributos style; NO usamos `unsafe-inline`.
+    `style-src 'self' 'nonce-${nonce}' 'unsafe-hashes' 'sha256-zlqnbDt84zf1iSefLU/ImC54isoprH/MRiVZGskwexk='${isDev ? " 'unsafe-inline'" : ""}`,
+    `img-src ${imageSources}`,
     "font-src 'self' data:",
     "connect-src 'self'",
     "object-src 'none'",
@@ -73,6 +95,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|api/health).*)",
   ],
 };

@@ -41,10 +41,11 @@ export function CartDrawer({
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
+    // Una clase CSS evita mutar `style` inline (bloqueado por CSP en producción).
+    document.body.classList.toggle("drawer-open", open);
     if (open) closeButton.current?.focus();
     return () => {
-      document.body.style.overflow = "";
+      document.body.classList.remove("drawer-open");
     };
   }, [open]);
 

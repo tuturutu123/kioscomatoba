@@ -45,7 +45,7 @@ Si querés mandar algo visual sin esperar al prototipo, alcanza con una captura 
 - Pedido validado en servidor, guardado con número `MTB-XXXX` y mensaje automático a WhatsApp (sin promesas de reserva: se confirma disponibilidad en el chat).
 - Panel admin con Login seguro, edición rápida de precio/stock, aumento masivo por categoría, combos, pedidos y temas de festividades.
 - Carga de fotos, auditoría de cambios y configuración de delivery/transferencia.
-- Despliegue en [Vercel + base administrada / servidor own con Docker] y dominio [dominio].
+- Despliegue portable en Railway o VPS con Docker (Coolify/Dokploy), PostgreSQL, imágenes en Cloudflare R2 y dominio propio `kioscomatoba.com.ar`.
 
 **No incluye / se cotiza aparte:** cadeteo, pago online con tarjeta, app nativa, carga masiva de catálogo de 1.000+ productos, redes sociales.
 

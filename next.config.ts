@@ -2,6 +2,25 @@ import type { NextConfig } from "next";
 
 const isProduction = process.env.NODE_ENV === "production";
 
+/** El host público de R2 se resuelve al compilar (Railway/Dokploy inyectan env en el build). */
+function r2RemotePatterns(): { protocol: "https"; hostname: string }[] {
+  const patterns: { protocol: "https"; hostname: string }[] = [
+    { protocol: "https", hostname: "**.r2.dev" },
+  ];
+  const publicUrl = process.env.R2_PUBLIC_URL;
+  if (publicUrl) {
+    try {
+      const url = new URL(publicUrl);
+      if (url.protocol === "https:") {
+        patterns.unshift({ protocol: "https", hostname: url.hostname });
+      }
+    } catch {
+      // Se ignora una URL inválida; el patrón *.r2.dev sigue cubriendo R2.
+    }
+  }
+  return patterns;
+}
+
 const securityHeaders = [
   {
     key: "X-Frame-Options",
@@ -35,11 +54,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
-      { protocol: "https", hostname: "**.public.blob.vercel-storage.com" },
+      ...r2RemotePatterns(),
       { protocol: "https", hostname: "**.supabase.co" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],

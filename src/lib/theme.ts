@@ -22,8 +22,9 @@ const FALLBACK: ResolvedTheme = {
  */
 export async function getResolvedTheme(): Promise<ResolvedTheme> {
   try {
+    // Dos consultas simples: el include anidado de Prisma 7 con adapter-pg
+    // puede deserializar mal la relación en el build standalone.
     const config = await prisma.themeConfig.findFirst({
-      include: { schedules: true },
       orderBy: { updatedAt: "desc" },
     });
     if (!config) return FALLBACK;
@@ -32,11 +33,12 @@ export async function getResolvedTheme(): Promise<ResolvedTheme> {
 
     if (config.autoScheduleEnabled) {
       const now = new Date();
-      const match = config.schedules.find(
-        (schedule) =>
-          schedule.active &&
-          schedule.startsAt <= now &&
-          schedule.endsAt >= now,
+      const schedules = await prisma.themeSchedule.findMany({
+        where: { themeConfigId: config.id, active: true },
+        orderBy: { startsAt: "asc" },
+      });
+      const match = schedules.find(
+        (schedule) => schedule.startsAt <= now && schedule.endsAt >= now,
       );
       if (match) {
         return {

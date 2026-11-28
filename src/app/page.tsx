@@ -103,7 +103,7 @@ export default async function HomePage() {
       </section>
 
       {combos.length > 0 && (
-        <section className="defer-section border-y border-[var(--border-color)] bg-[var(--bg-hero)] px-4 py-9 sm:py-14">
+        <section className="border-y border-[var(--border-color)] bg-[var(--bg-hero)] px-4 py-9 sm:py-14">
           <div className="mx-auto max-w-7xl">
             <div className="mb-4 sm:mb-6">
               <span className="promo-text text-xs font-black uppercase tracking-widest">Promociones</span>
@@ -125,7 +125,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="defer-section mx-auto max-w-7xl px-4 py-9 sm:py-14">
+      <section className="mx-auto max-w-7xl px-4 py-9 sm:py-14">
         <div className="mb-4 flex items-end justify-between gap-4 sm:mb-6">
           <div>
             <span className="accent-text text-xs font-black uppercase tracking-widest">Lo más pedido</span>
@@ -148,7 +148,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section className="defer-section mx-auto max-w-7xl px-4 pb-6 sm:pb-8">
+      <section className="mx-auto max-w-7xl px-4 pb-6 sm:pb-8">
         <div className="surface-card reveal flex flex-col items-start gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
             <h2 className="text-xl font-black">¿No encontrás algo? Preguntanos</h2>

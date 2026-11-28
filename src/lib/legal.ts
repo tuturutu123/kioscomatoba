@@ -26,7 +26,8 @@ export async function getLegalInfo() {
 }
 
 export function legalValue(value: string | null): string {
-  return value || PENDING_DATA;
+  const trimmed = value?.trim();
+  return trimmed || PENDING_DATA;
 }
 
 export function whatsappLink(phone: string | null, message: string): string | null {

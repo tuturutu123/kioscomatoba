@@ -6,7 +6,6 @@ import { THEME_COLORS } from "@/lib/theme-keys";
 import { getStoreConfig } from "@/lib/catalog";
 import { SiteChrome } from "@/components/site-chrome";
 import { CartProvider } from "@/components/cart-provider";
-import { CursorGlow } from "@/components/cursor-glow";
 import { ServiceWorker } from "@/components/service-worker";
 import "./globals.css";
 
@@ -83,7 +82,6 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}
       >
-        <CursorGlow />
         <ServiceWorker />
         <CartProvider>
           <SiteChrome
