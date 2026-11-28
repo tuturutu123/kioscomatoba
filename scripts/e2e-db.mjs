@@ -1,6 +1,6 @@
 /**
  * Helper de base de datos para la suite E2E.
- * Uso: node scripts/e2e-db.mjs [inspect|prepare|clean]
+ * Uso: node scripts/e2e-db.mjs [inspect|prepare|clean|expire-session|reset-login]
  *
  * `prepare` guarda el estado original de StoreConfig/ThemeConfig en un archivo
  * temporal y crea datos QA deterministas. `clean` borra SOLO esos datos y
@@ -230,6 +230,24 @@ async function clean() {
   console.log("QA clean: datos de prueba borrados y estado original restaurado");
 }
 
+/** Cada test arranca con contadores de login limpios (o se bloquearía el admin QA). */
+async function resetLoginLimits() {
+  await query('DELETE FROM "RateLimitHit" WHERE "bucket" IN ($1,$2)', [
+    "login",
+    "login-account",
+  ]);
+}
+
+/** Fuerza una sesión vencida del admin QA para probar la recuperación del panel. */
+async function expireSession() {
+  const result = await query(
+    'UPDATE "User" SET "sessionVersion"="sessionVersion"+1 WHERE "email"=$1 RETURNING "id"',
+    [EMAIL_TOKEN],
+  );
+  if (!result.rows[0]) throw new Error("No existe el admin QA; corré prepare primero");
+  console.log("Sesión QA expirada: sessionVersion incrementado");
+}
+
 async function inspect() {
   const tables = [
     "Category", "Product", "Combo", "Order", "User", "AuditLog", "RateLimitHit",
@@ -256,6 +274,8 @@ const command = process.argv[2] ?? "inspect";
 try {
   if (command === "prepare") await prepare();
   else if (command === "clean") await clean();
+  else if (command === "expire-session") await expireSession();
+  else if (command === "reset-login") await resetLoginLimits();
   else await inspect();
 } finally {
   await pool.end();

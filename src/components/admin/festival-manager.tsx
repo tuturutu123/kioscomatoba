@@ -132,7 +132,8 @@ export function FestivalManager({
       <div>
         <h1 className="text-2xl font-black">Festividades y estilos</h1>
         <p className="muted-text text-sm">
-          La base nocturna siempre queda; las fiestas solo cambian la paleta.
+          La base nocturna siempre queda; las fiestas cambian la paleta y los
+          detalles decorativos.
         </p>
       </div>
 

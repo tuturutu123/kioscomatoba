@@ -19,6 +19,20 @@ export async function adminFetch<T>(
   });
 
   const data: unknown = await response.json().catch(() => ({}));
+
+  // Un 401 nunca debe reemplazar la vista del panel: se limpia la cookie
+  // vencida y se vuelve al login. Los 403/400 se dejan al componente para que
+  // los muestre como aviso dentro del layout.
+  if (response.status === 401 && typeof window !== "undefined") {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // La redirección se intenta igual.
+    }
+    window.location.assign(new URL("/admin/login", window.location.origin).href);
+    throw new Error("Sesión vencida. Redirigiendo al inicio de sesión…");
+  }
+
   if (!response.ok) {
     const message =
       typeof data === "object" && data !== null && "error" in data

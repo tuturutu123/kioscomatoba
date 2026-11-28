@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -178,4 +179,33 @@ test("festividad cambia el tema público y se restaura", async ({ page }) => {
   await expect(page.getByText("Tema guardado")).toBeVisible();
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", original);
+});
+
+test("guardar el propio usuario no invalida la sesión ni rompe la auditoría", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/usuarios");
+
+  await page.getByLabel(`Nombre de ${EMAIL}`).fill("QA E2E Admin Guardado");
+  await page.getByRole("button", { name: `Guardar ${EMAIL}` }).click();
+  await expect(page.getByText("Usuario actualizado")).toBeVisible();
+
+  // La causa del bug: antes este PATCH incrementaba sessionVersion y la
+  // navegación siguiente al panel mostraba "No autorizado" en texto plano.
+  await page.goto("/admin/auditoria");
+  await expect(page.getByRole("heading", { name: "Auditoría" })).toBeVisible();
+  await expect(page.getByText("No autorizado")).toHaveCount(0);
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+});
+
+test("sesión revocada vuelve al login con aviso, sin texto crudo", async ({ page }) => {
+  await login(page);
+  execFileSync(process.execPath, ["scripts/e2e-db.mjs", "expire-session"], {
+    cwd: process.cwd(),
+    stdio: "inherit",
+  });
+
+  await page.goto("/admin/auditoria");
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page.getByRole("heading", { name: "Panel administrativo" })).toBeVisible();
+  await expect(page.getByText("No autorizado")).toHaveCount(0);
 });

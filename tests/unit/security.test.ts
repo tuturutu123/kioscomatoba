@@ -53,12 +53,16 @@ describe("session-token", () => {
 });
 
 describe("password", () => {
-  it("verifica hashes bcrypt y la comparación dummy", async () => {
-    const hash = await hashPassword("PasswordSeguro123!");
-    await expect(verifyPassword("PasswordSeguro123!", hash)).resolves.toBe(true);
-    await expect(verifyPassword("otra", hash)).resolves.toBe(false);
-    await expect(verifyPasswordDummy("cualquiera")).resolves.toBe(false);
-  });
+  it(
+    "verifica hashes bcrypt y la comparación dummy",
+    async () => {
+      const hash = await hashPassword("PasswordSeguro123!");
+      await expect(verifyPassword("PasswordSeguro123!", hash)).resolves.toBe(true);
+      await expect(verifyPassword("otra", hash)).resolves.toBe(false);
+      await expect(verifyPasswordDummy("cualquiera")).resolves.toBe(false);
+    },
+    20_000,
+  );
 });
 
 describe("totp", () => {

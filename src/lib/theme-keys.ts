@@ -15,11 +15,11 @@ export type ThemeKey = (typeof THEME_KEYS)[number];
 /** Color del chrome del navegador para cada tema (compatible con `theme-color`). */
 export const THEME_COLORS: Record<ThemeKey, string> = {
   default: "#0b0a14",
-  navidad: "#0d1f16",
-  ano_nuevo: "#0a0a0a",
-  halloween: "#100b16",
-  san_valentin: "#1a0b16",
-  mundial: "#0a1430",
-  dia_amigo: "#07152b",
-  primavera: "#0c1b14",
+  navidad: "#08150f",
+  ano_nuevo: "#080808",
+  halloween: "#0d0812",
+  san_valentin: "#160912",
+  mundial: "#060d20",
+  dia_amigo: "#061225",
+  primavera: "#08170f",
 };

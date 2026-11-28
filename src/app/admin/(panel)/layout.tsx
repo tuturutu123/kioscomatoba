@@ -1,5 +1,6 @@
 import { authorize } from "@/lib/auth";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { AdminAccessRecovery } from "@/components/admin/admin-access-recovery";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export default async function AdminPanelLayout({
 }) {
   const auth = await authorize();
   if (!auth.ok) {
-    return <main className="p-8 text-white">No autorizado</main>;
+    return <AdminAccessRecovery status={auth.status} />;
   }
 
   return (

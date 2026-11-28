@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   test as base,
   expect,
@@ -62,6 +63,12 @@ export const test = base.extend<{ request: APIRequestContext }>({
 });
 
 test.beforeEach(async ({ page }, testInfo) => {
+  // El rate limiter de cuenta es global al email: sin esto, los tests que
+  // inician sesión con el admin QA agotan el límite de 5 intentos / 15 min.
+  execFileSync(process.execPath, ["scripts/e2e-db.mjs", "reset-login"], {
+    cwd: process.cwd(),
+    stdio: "pipe",
+  });
   await page.context().setExtraHTTPHeaders(headersForTest(testInfo.title));
   collected.set(page, watchErrors(page));
 });
