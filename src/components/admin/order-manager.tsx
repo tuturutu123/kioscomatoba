@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, MessageCircle, Phone } from "lucide-react";
+import { ChevronDown, MessageCircle, Phone, Star } from "lucide-react";
 import { adminFetch, pesos } from "@/components/admin/admin-client";
 
 export type AdminOrder = {
@@ -40,7 +40,13 @@ function whatsappNumber(phone: string) {
   return digits.startsWith("54") ? digits : `54${digits}`;
 }
 
-export function OrderManager({ orders }: { orders: AdminOrder[] }) {
+export function OrderManager({
+  orders,
+  reviewUrl,
+}: {
+  orders: AdminOrder[];
+  reviewUrl?: string | null;
+}) {
   const router = useRouter();
   const [filter, setFilter] = useState("ALL");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -83,6 +89,16 @@ export function OrderManager({ orders }: { orders: AdminOrder[] }) {
       "",
       "¿Cuándo querés que lo acerquemos?",
     ].join("\n");
+  }
+
+  function reviewMessageFor(order: AdminOrder) {
+    return [
+      `¡Hola ${order.customerName}! Gracias por tu pedido ${order.orderNumber} en Kiosco Matoba 24HS.`,
+      "Si te gustó, ¿nos dejás 5 estrellas en Google Maps?",
+      reviewUrl,
+    ]
+      .filter(Boolean)
+      .join("\n");
   }
 
   return (
@@ -166,6 +182,17 @@ export function OrderManager({ orders }: { orders: AdminOrder[] }) {
                 >
                   <MessageCircle size={13} /> WhatsApp
                 </a>
+                {reviewUrl?.startsWith("https://") && (
+                  <a
+                    href={`https://wa.me/${whatsappNumber(order.customerPhone)}?text=${encodeURIComponent(reviewMessageFor(order))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-outline flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs font-bold"
+                    title="Abrir WhatsApp con un pedido de reseña 5 estrellas"
+                  >
+                    <Star size={13} /> Pedir reseña
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => setExpanded(expanded === order.id ? null : order.id)}

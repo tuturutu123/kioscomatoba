@@ -3,10 +3,16 @@ import { readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { expect, expectNoHorizontalOverflow, test } from "./fixtures";
+import {
+  expect,
+  expectNoHorizontalOverflow,
+  QA_ADMIN_EMAIL,
+  QA_ADMIN_PASSWORD,
+  test,
+} from "./fixtures";
 
-const EMAIL = process.env.ADMIN_EMAIL ?? "";
-const PASSWORD = process.env.ADMIN_PASSWORD ?? "";
+const EMAIL = QA_ADMIN_EMAIL;
+const PASSWORD = QA_ADMIN_PASSWORD;
 const STATE_FILE = path.join(os.tmpdir(), "matoba-qa-state.json");
 const PNG_1PX = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z6AAAAAASUVORK5CYII=",

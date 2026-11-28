@@ -195,6 +195,9 @@ model StoreConfig {
   whatsappNumber  String   @db.VarChar(30) // 549353...
   address         String   @db.VarChar(300)
   mapsUrl         String?
+  instagramUrl    String?  @db.VarChar(500) // perfil de Instagram
+  commercialEmail String?  @db.VarChar(255) // Gmail comercial / contacto
+  googleReviewUrl String?  @db.VarChar(500) // link directo a reseñas de Google Maps
   deliveryFee     Int      @default(0) // centavos ARS
   deliveryEnabled Boolean  @default(true)
   deliveryHours   String?  @db.VarChar(180)

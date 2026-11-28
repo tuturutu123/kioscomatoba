@@ -9,9 +9,11 @@ export default async function AdminOrdersPage() {
     take: 100,
     include: { items: true },
   });
+  const store = await prisma.storeConfig.findFirst();
 
   return (
     <OrderManager
+      reviewUrl={store?.googleReviewUrl ?? null}
       orders={orders.map((order) => ({
         id: order.id,
         orderNumber: order.orderNumber,

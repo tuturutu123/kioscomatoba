@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft, CheckCircle2, MessageCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, MessageCircle, Star } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { AlcoholNotice } from "@/components/alcohol-notice";
 
 export type OrderResult = {
   orderNumber: string;
   whatsappUrl: string;
+  reviewUrl?: string | null;
   total: number;
   items: { name: string; quantity: number }[];
 };
@@ -20,6 +21,7 @@ export function OrderSuccess({
   result: OrderResult;
   onClose: () => void;
 }) {
+  const reviewUrl = result.reviewUrl?.startsWith("https://") ? result.reviewUrl : null;
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
       <CheckCircle2 size={52} className="text-[var(--badge-promo)]" />
@@ -56,6 +58,16 @@ export function OrderSuccess({
       <p className="muted-text text-xs">
         Si no se abre WhatsApp, el mensaje ya quedó copiado en el enlace.
       </p>
+      {reviewUrl && (
+        <a
+          href={reviewUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-outline flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-bold"
+        >
+          <Star size={17} /> ¿Te gustó? Puntuanos 5 estrellas en Google Maps
+        </a>
+      )}
       <button
         type="button"
         onClick={onClose}

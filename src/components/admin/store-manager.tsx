@@ -9,6 +9,9 @@ export type StoreSettings = {
   whatsappNumber: string;
   address: string;
   mapsUrl: string | null;
+  instagramUrl: string | null;
+  commercialEmail: string | null;
+  googleReviewUrl: string | null;
   deliveryFee: number;
   deliveryEnabled: boolean;
   deliveryHours: string | null;
@@ -25,6 +28,9 @@ export function StoreManager({ initial }: { initial: StoreSettings }) {
     whatsappNumber: initial.whatsappNumber,
     address: initial.address,
     mapsUrl: initial.mapsUrl ?? "",
+    instagramUrl: initial.instagramUrl ?? "",
+    commercialEmail: initial.commercialEmail ?? "",
+    googleReviewUrl: initial.googleReviewUrl ?? "",
     deliveryFee: String(initial.deliveryFee / 100),
     deliveryEnabled: initial.deliveryEnabled,
     deliveryHours: initial.deliveryHours ?? "",
@@ -50,6 +56,9 @@ export function StoreManager({ initial }: { initial: StoreSettings }) {
           ...form,
           deliveryFee: Math.round(Number(form.deliveryFee) * 100),
           mapsUrl: form.mapsUrl || null,
+          instagramUrl: form.instagramUrl || null,
+          commercialEmail: form.commercialEmail || null,
+          googleReviewUrl: form.googleReviewUrl || null,
           deliveryHours: form.deliveryHours || null,
           transferAlias: form.transferAlias || null,
           legalName: form.legalName || null,
@@ -136,6 +145,55 @@ export function StoreManager({ initial }: { initial: StoreSettings }) {
             placeholder="https://www.google.com/maps/search/..."
           />
         </label>
+
+        <div className="space-y-3 rounded-xl border border-[var(--border-color)] bg-black/30 p-4">
+          <p className="text-xs font-bold text-[var(--accent-primary)]">
+            Redes, contacto y reseñas
+          </p>
+          <p className="muted-text text-[11px]">
+            Estos enlaces aparecen en el pie de la tienda. El de reseñas también se ofrece
+            al confirmar cada pedido. Completá solo datos reales.
+          </p>
+          <label className="block text-xs font-bold">
+            Instagram (URL completa)
+            <input
+              type="url"
+              maxLength={500}
+              value={form.instagramUrl}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, instagramUrl: event.target.value }))
+              }
+              className="input-field mt-1 min-h-11 w-full rounded-lg px-3 text-sm"
+              placeholder="https://www.instagram.com/tu_perfil"
+            />
+          </label>
+          <label className="block text-xs font-bold">
+            Gmail comercial / correo de contacto
+            <input
+              type="email"
+              maxLength={255}
+              value={form.commercialEmail}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, commercialEmail: event.target.value }))
+              }
+              className="input-field mt-1 min-h-11 w-full rounded-lg px-3 text-sm"
+              placeholder="tienda@gmail.com"
+            />
+          </label>
+          <label className="block text-xs font-bold">
+            Link directo a reseñas de Google Maps (5 estrellas)
+            <input
+              type="url"
+              maxLength={500}
+              value={form.googleReviewUrl}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, googleReviewUrl: event.target.value }))
+              }
+              className="input-field mt-1 min-h-11 w-full rounded-lg px-3 text-sm"
+              placeholder="https://maps.app.goo.gl/..."
+            />
+          </label>
+        </div>
 
         <label className="block text-xs font-bold">
           Alias para transferencias

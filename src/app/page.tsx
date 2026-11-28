@@ -7,7 +7,7 @@ import {
   getStoreConfig,
 } from "@/lib/catalog";
 import { ProductCard } from "@/components/product-card";
-import { ComboCard } from "@/components/combo-card";
+import { ComboCarousel } from "@/components/combo-carousel";
 
 export const dynamic = "force-dynamic";
 
@@ -105,17 +105,11 @@ export default async function HomePage() {
       {combos.length > 0 && (
         <section className="border-y border-[var(--border-color)] bg-[var(--bg-hero)] px-4 py-9 sm:py-14">
           <div className="mx-auto max-w-7xl">
-            <div className="mb-4 sm:mb-6">
-              <span className="promo-text text-xs font-black uppercase tracking-widest">Promociones</span>
-              <h2 className="text-xl font-black sm:text-3xl">Combos que rinden más</h2>
-            </div>
-            <div className="snap-row -mx-4 px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-2">
-              {combos.slice(0, 4).map((combo) => (
-                <div key={combo.id} className="w-[86vw] max-w-sm sm:w-auto">
-                  <ComboCard combo={combo} />
-                </div>
-              ))}
-            </div>
+            <ComboCarousel
+              combos={combos}
+              eyebrow="Promociones"
+              title="Combos que rinden más"
+            />
             <div className="mt-5 text-center sm:mt-6">
               <Link href="/combos" className="btn-outline inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold">
                 Ver todos los combos <ArrowRight size={15} />
@@ -136,7 +130,7 @@ export default async function HomePage() {
           </Link>
         </div>
         {featured.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {featured.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

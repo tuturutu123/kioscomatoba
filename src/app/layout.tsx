@@ -89,6 +89,10 @@ export default async function RootLayout({
             bannerText={theme.bannerText}
             whatsappNumber={store?.whatsappNumber ?? null}
             storeAddress={store?.address ?? null}
+            instagramUrl={store?.instagramUrl ?? null}
+            commercialEmail={store?.commercialEmail ?? null}
+            mapsUrl={store?.mapsUrl ?? null}
+            googleReviewUrl={store?.googleReviewUrl ?? null}
             transferAvailable={Boolean(store?.transferAlias)}
           >
             {children}

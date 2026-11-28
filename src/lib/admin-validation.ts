@@ -11,6 +11,13 @@ const imageUrl = z
 const cents = z.number().int().min(0).max(100_000_000);
 const stock = z.number().int().min(0).max(1_000_000);
 const shortText = z.string().trim().min(2).max(180);
+const externalHttpsUrl = z
+  .string()
+  .trim()
+  .url()
+  .max(500)
+  .refine((value) => new URL(value).protocol === "https:", "El enlace debe usar HTTPS")
+  .nullable();
 const dateString = z
   .string()
   .trim()
@@ -161,6 +168,9 @@ export const storeUpdateSchema = z
       .max(500)
       .refine((value) => new URL(value).protocol === "https:", "El mapa debe usar HTTPS")
       .nullable(),
+    instagramUrl: externalHttpsUrl,
+    commercialEmail: z.string().trim().email().max(255).nullable(),
+    googleReviewUrl: externalHttpsUrl,
     deliveryFee: cents,
     deliveryEnabled: z.boolean(),
     deliveryHours: z.string().trim().max(180).nullable(),

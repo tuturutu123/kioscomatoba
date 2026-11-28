@@ -34,15 +34,15 @@ export function ComboCard({ combo }: { combo: ComboCardData }) {
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
         <span className="promo-text text-[10px] font-black uppercase tracking-widest">
           {combo.isFeatured ? "Combo · Más pedido" : "Combo"}
         </span>
-        <h3 className="text-lg font-black">{combo.name}</h3>
-        {combo.description && <p className="muted-text text-sm">{combo.description}</p>}
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-2">
+        <h3 className="text-base font-bold">{combo.name}</h3>
+        {combo.description && <p className="muted-text line-clamp-2 text-xs">{combo.description}</p>}
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-1.5">
           <div>
-            <span className="price-text text-xl">{formatARS(combo.price)}</span>
+            <span className="price-text text-lg font-bold">{formatARS(combo.price)}</span>
             {combo.compareAtPrice && combo.compareAtPrice > combo.price && (
               <span className="muted-text ml-2 text-sm line-through">
                 {formatARS(combo.compareAtPrice)}
@@ -51,6 +51,7 @@ export function ComboCard({ combo }: { combo: ComboCardData }) {
           </div>
           <div className="w-full sm:w-auto">
             <AddToCartButton
+              compact
               label="Agregar combo"
               item={{
                 kind: "combo",

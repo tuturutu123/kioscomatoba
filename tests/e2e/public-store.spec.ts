@@ -65,6 +65,21 @@ test("búsqueda, combo y persistencia del carrito", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
+test("carrusel de combos se desplaza con las flechas", async ({ page }) => {
+  await page.goto("/");
+  const track = page.getByRole("region", { name: "Combos promocionales" });
+  await expect(track).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ver más combos" })).toBeEnabled();
+
+  await page.getByRole("button", { name: "Ver más combos" }).click();
+  await expect.poll(() => track.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await expect(page.getByRole("button", { name: "Ver combos anteriores" })).toBeEnabled();
+
+  await page.getByRole("button", { name: "Ver combos anteriores" }).click();
+  await expect.poll(() => track.evaluate((el) => el.scrollLeft)).toBe(0);
+  await expectNoHorizontalOverflow(page);
+});
+
 test("checkout rechaza términos no aceptados y confirma un pedido válido", async ({ page }) => {
   await page.goto("/catalogo");
   await searchBox(page).fill("QA-E2E-Producto");

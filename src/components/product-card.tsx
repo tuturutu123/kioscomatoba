@@ -21,13 +21,13 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const outOfStock = product.stock === 0;
   return (
     <article className="card-hover surface-card reveal flex flex-col overflow-hidden rounded-2xl">
-      <div className="product-placeholder relative aspect-[4/3] sm:aspect-square">
+      <div className="product-placeholder relative aspect-[4/3]">
         <Image
           src={imageSrc}
           alt={product.name}
           width={400}
           height={400}
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
           unoptimized={imageSrc.endsWith(".svg")}
           className="h-full w-full object-cover"
         />
@@ -49,27 +49,28 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           )}
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:gap-2 sm:p-4">
+      <div className="flex flex-1 flex-col gap-1 p-3">
         {product.category && (
           <span className="accent-text text-[10px] font-bold uppercase tracking-wider">
             {product.category.name}
           </span>
         )}
-        <h3 className="line-clamp-2 text-sm font-bold leading-snug">{product.name}</h3>
+        <h3 className="line-clamp-2 text-sm font-semibold leading-snug">{product.name}</h3>
         {product.description && (
           <p className="muted-text line-clamp-2 text-xs">{product.description}</p>
         )}
-        <div className="mt-auto pt-2">
+        <div className="mt-auto pt-1.5">
           <div className="flex items-baseline gap-2">
-            <span className="price-text text-lg">{formatARS(product.price)}</span>
+            <span className="price-text text-base font-bold">{formatARS(product.price)}</span>
             {product.compareAtPrice && product.compareAtPrice > product.price && (
               <span className="muted-text text-xs line-through">
                 {formatARS(product.compareAtPrice)}
               </span>
             )}
           </div>
-          <div className="mt-3">
+          <div className="mt-2">
             <AddToCartButton
+              compact
               disabled={outOfStock}
               label={outOfStock ? "Sin stock" : "Agregar"}
               item={{

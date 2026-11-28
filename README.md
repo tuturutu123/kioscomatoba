@@ -45,9 +45,12 @@ npm run dev
 | `NEXT_PUBLIC_R2_PUBLIC_URL` | Mismo valor que `R2_PUBLIC_URL`; lo necesita el carrito en el navegador |
 | `WHATSAPP_NUMBER` | Número que recibe los pedidos (`549353…`) |
 | `STORE_ADDRESS` / `STORE_MAPS_URL` | Dirección y mapa reales |
+| `INSTAGRAM_URL` / `COMMERCIAL_EMAIL` / `GOOGLE_REVIEW_URL` | Enlaces del pie (Instagram, Gmail comercial, Maps) y CTA de reseña 5 estrellas tras la compra; también editables en `/admin/configuracion` |
 | `TRANSFER_ALIAS` / `DELIVERY_FEE_CENTS` / `DELIVERY_HOURS` | Datos del checkout y horarios informados |
 | `LEGAL_NAME` / `LEGAL_CUIT` / `SUPPORT_EMAIL` | Razón social, CUIT (11 dígitos) y correo de atención; también editables en `/admin/configuracion` |
 | `NEXT_PUBLIC_SITE_URL` | Dominio público para canonical, sitemap, robots y Open Graph |
+
+Los enlaces de contacto se cargan en `/admin/configuracion` → **Redes, contacto y reseñas** (no se inventan valores). Con `GOOGLE_REVIEW_URL` cargado, el checkout ofrece "Puntuanos 5 estrellas" al confirmar y `/admin/pedidos` tiene un botón **Pedir reseña** que abre WhatsApp con el mensaje prearmado para el cliente. El envío automático sin intervención requeriría WhatsApp Business API; acá queda como enlace `wa.me`, igual que el resto del flujo.
 
 ## Deploy portable (Railway / Coolify / Dokploy)
 

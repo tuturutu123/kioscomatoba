@@ -19,9 +19,9 @@ export function PageSkeleton({ variant = "grid" }: { variant?: "home" | "grid" |
       ) : (
         <>
           <div className="skeleton mb-6 h-14 rounded-2xl" />
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {Array.from({ length: 8 }).map((_, index) => (
-              <div key={index} className="skeleton aspect-[4/3] rounded-2xl sm:aspect-square" />
+              <div key={index} className="skeleton aspect-[4/3] rounded-2xl" />
             ))}
           </div>
         </>

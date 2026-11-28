@@ -264,6 +264,7 @@ export async function POST(request: NextRequest) {
       ok: true,
       orderNumber: order.orderNumber,
       whatsappUrl,
+      reviewUrl: store.googleReviewUrl,
       total: order.total,
       items: order.items.map((item) => ({
         name: item.titleSnapshot,

@@ -6,6 +6,10 @@ import {
 } from "@playwright/test";
 
 const BASE_URL = `http://127.0.0.1:${process.env.E2E_PORT ?? 3005}`;
+
+// Creado por scripts/e2e-db.mjs en `prepare` y borrado en `clean`.
+export const QA_ADMIN_EMAIL = "qa-e2e-2026@invalid.test";
+export const QA_ADMIN_PASSWORD = "QAE2EPassword2026!";
 const collected = new WeakMap<Page, string[]>();
 
 // Los 4xx esperados (400 de validación de upload, 401 de login inválido,

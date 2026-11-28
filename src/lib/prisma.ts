@@ -68,8 +68,14 @@ export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, property) {
     const value = Reflect.get(current, property);
     if (typeof value === "function") {
-      // `$transaction` no se reintenta para no duplicar escrituras.
-      if (typeof property === "string" && property.startsWith("$")) {
+      // Solo se reintentan lecturas: `$queryRaw` también es de solo lectura y
+      // lo usan el healthcheck y el rate limiter. Escrituras/transacciones no,
+      // para no duplicarlas si la conexión murió después de ejecutarlas.
+      const noRetry =
+        typeof property === "string" &&
+        (property.startsWith("$executeRaw") ||
+          ["$transaction", "$connect", "$disconnect", "$on"].includes(property));
+      if (typeof property === "string" && property.startsWith("$") && noRetry) {
         return (value as (...input: unknown[]) => unknown).bind(current);
       }
       return (...args: unknown[]) =>

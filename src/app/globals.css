@@ -190,11 +190,17 @@ body {
   gap: 0.75rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  /* El row usa -mx-4 px-4 en móvil: sin esto, al volver al inicio el snap
+     se queda en 16px y la primera tarjeta no queda alineada. */
+  scroll-padding-left: 1rem;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 .snap-row::-webkit-scrollbar { display: none; }
 .snap-row > * { scroll-snap-align: start; flex: 0 0 auto; }
+@media (min-width: 640px) {
+  .snap-row { scroll-padding-left: 0; }
+}
 
 .bottom-nav {
   padding-bottom: env(safe-area-inset-bottom, 0px);

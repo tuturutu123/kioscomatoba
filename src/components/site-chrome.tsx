@@ -13,7 +13,11 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  Camera,
+  Mail,
   Sparkles,
+  Star,
+  type LucideIcon,
 } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { useHydrated } from "@/components/use-hydrated";
@@ -28,9 +32,23 @@ type Props = {
   bannerText: string;
   whatsappNumber: string | null;
   storeAddress: string | null;
+  instagramUrl?: string | null;
+  commercialEmail?: string | null;
+  mapsUrl?: string | null;
+  googleReviewUrl?: string | null;
   transferAvailable?: boolean;
   children: React.ReactNode;
 };
+
+/** Solo enlaces HTTPS; el admin valida lo mismo, pero el footer falla cerrado. */
+function httpsOrNull(value: string | null | undefined) {
+  if (!value) return null;
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 const navItems = [
   { href: "/", label: "Inicio", icon: Home },
@@ -44,6 +62,10 @@ export function SiteChrome({
   bannerText,
   whatsappNumber,
   storeAddress,
+  instagramUrl,
+  commercialEmail,
+  mapsUrl,
+  googleReviewUrl,
   transferAvailable = false,
   children,
 }: Props) {
@@ -61,6 +83,19 @@ export function SiteChrome({
 
   if (isAdmin) return <>{children}</>;
 
+  const whatsappHref = whatsappNumber
+    ? `https://wa.me/${whatsappNumber.replace(/\D/g, "")}`
+    : null;
+  const instagramHref = httpsOrNull(instagramUrl);
+  const mapsHref = httpsOrNull(mapsUrl);
+  const reviewHref = httpsOrNull(googleReviewUrl);
+  const footerLinks: { label: string; href: string; icon: LucideIcon; external: boolean }[] = [];
+  if (instagramHref) footerLinks.push({ label: "Instagram", href: instagramHref, icon: Camera, external: true });
+  if (whatsappHref) footerLinks.push({ label: "WhatsApp", href: whatsappHref, icon: MessageCircle, external: true });
+  if (commercialEmail) footerLinks.push({ label: "Gmail comercial", href: `mailto:${commercialEmail}`, icon: Mail, external: false });
+  if (mapsHref) footerLinks.push({ label: "Google Maps", href: mapsHref, icon: MapPin, external: true });
+  if (reviewHref) footerLinks.push({ label: "Dejá 5 estrellas", href: reviewHref, icon: Star, external: true });
+
   const openCart = () => document.dispatchEvent(new CustomEvent("matoba:cart-open"));
 
   return (
@@ -76,16 +111,16 @@ export function SiteChrome({
       </div>
 
       <header className="anim-fade-in sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-page)]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1.5 sm:px-4 sm:py-2">
           <Link href="/" className="flex items-center gap-2" aria-label="Kiosco Matoba, inicio">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-base font-black text-[var(--bg-page)] shadow-[0_0_18px_var(--accent-primary)] sm:h-9 sm:w-9 sm:text-lg">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-sm font-black text-[var(--bg-page)] shadow-[0_0_18px_var(--accent-primary)] sm:h-8 sm:w-8 sm:text-base">
               M
             </span>
             <span className="leading-tight">
-              <span className="block text-sm font-black tracking-tight sm:text-lg">
+              <span className="block text-sm font-black tracking-tight sm:text-base">
                 Kiosco <span className="accent-text">Matoba</span>
               </span>
-              <span className="muted-text block text-[9px] font-semibold tracking-[0.22em] sm:text-[10px]">
+              <span className="muted-text block text-[9px] font-semibold tracking-[0.22em]">
                 24HS
               </span>
             </span>
@@ -97,7 +132,7 @@ export function SiteChrome({
                 key={item.label}
                 href={item.href}
                 aria-current={pathname === item.href ? "page" : undefined}
-                className={`rounded-lg px-3 py-2 transition hover:bg-[var(--surface-2)] ${
+                className={`rounded-lg px-3 py-1.5 transition hover:bg-[var(--surface-2)] ${
                   pathname === item.href ? "accent-text" : ""
                 }`}
               >
@@ -107,20 +142,20 @@ export function SiteChrome({
           </nav>
 
           <div className="flex items-center gap-2">
-            {whatsappNumber && (
+            {whatsappHref && (
               <a
-                href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-outline hidden rounded-lg px-3 py-2 text-sm sm:inline-flex"
+                className="btn-outline hidden rounded-lg px-3 py-1.5 text-xs sm:inline-flex"
               >
-                <Phone size={15} className="mr-1.5" /> WhatsApp
+                <Phone size={14} className="mr-1.5" /> WhatsApp
               </a>
             )}
             <button
               type="button"
               onClick={openCart}
-              className="btn-primary relative flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-3 text-sm"
+              className="btn-primary relative flex h-9 min-w-9 items-center justify-center gap-2 rounded-lg px-3 text-sm sm:h-10 sm:min-w-10"
               aria-label="Abrir carrito"
             >
               <ShoppingBag size={17} />
@@ -153,6 +188,25 @@ export function SiteChrome({
             <p>Delivery y retiro en local · Villa María, Córdoba</p>
           </div>
         </div>
+        {footerLinks.length > 0 && (
+          <div className="mx-auto mt-6 max-w-7xl border-t border-[var(--border-color)] pt-4">
+            <p className="text-xs font-bold">Seguinos y contactanos</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {footerLinks.map(({ label, href, icon: Icon, external }) => (
+                <a
+                  key={label}
+                  href={href}
+                  {...(external
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                  className="btn-outline inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold"
+                >
+                  <Icon size={14} aria-hidden="true" /> {label}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="mx-auto mt-6 flex max-w-7xl flex-wrap gap-x-5 gap-y-2 border-t border-[var(--border-color)] pt-4 text-xs font-semibold">
           <Link href="/terminos" className="accent-text hover:underline">
             Contratos de adhesión - Ley N° 24.240
@@ -209,9 +263,9 @@ export function SiteChrome({
         </button>
       </nav>
 
-      {whatsappNumber && (
+      {whatsappHref && (
         <a
-          href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`}
+          href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Consultar por WhatsApp"

@@ -185,6 +185,9 @@ async function main() {
       process.env.STORE_ADDRESS ??
       "Bv. Sarmiento 1898 (esquina Ituzaingó), Villa María, Córdoba X5900",
     mapsUrl: process.env.STORE_MAPS_URL ?? null,
+    instagramUrl: process.env.INSTAGRAM_URL || null,
+    commercialEmail: process.env.COMMERCIAL_EMAIL || null,
+    googleReviewUrl: process.env.GOOGLE_REVIEW_URL || null,
     deliveryFee: Number(process.env.DELIVERY_FEE_CENTS ?? 0),
     deliveryHours: process.env.DELIVERY_HOURS ?? "Abierto 24 horas, todos los días",
     transferAlias: process.env.TRANSFER_ALIAS || null,

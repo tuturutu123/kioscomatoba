@@ -18,6 +18,9 @@ const store = {
   whatsappNumber: "5493531234567",
   address: "Bv. Sarmiento 1898, Villa María",
   mapsUrl: "https://maps.google.com/?q=kiosco",
+  instagramUrl: "https://www.instagram.com/kioscomatoba",
+  commercialEmail: "kioscomatoba@gmail.com",
+  googleReviewUrl: "https://maps.app.goo.gl/ejemplo",
   deliveryFee: 0,
   deliveryEnabled: true,
   deliveryHours: "24hs",
@@ -70,6 +73,18 @@ describe("storeUpdateSchema", () => {
     expect(storeUpdateSchema.safeParse(store).success).toBe(true);
     expect(storeUpdateSchema.safeParse({ ...store, cuit: "20-12345678-9" }).success).toBe(false);
     expect(storeUpdateSchema.safeParse({ ...store, mapsUrl: "http://maps.google.com" }).success).toBe(
+      false,
+    );
+  });
+
+  it("valida enlaces de redes y reseñas y el correo comercial", () => {
+    expect(
+      storeUpdateSchema.safeParse({ ...store, instagramUrl: "http://instagram.com/x" }).success,
+    ).toBe(false);
+    expect(
+      storeUpdateSchema.safeParse({ ...store, googleReviewUrl: "javascript:alert(1)" }).success,
+    ).toBe(false);
+    expect(storeUpdateSchema.safeParse({ ...store, commercialEmail: "no-es-mail" }).success).toBe(
       false,
     );
   });

@@ -95,6 +95,9 @@ try {
     if (!present(store.deliveryHours)) pending.push("horarios de delivery");
     if (!present(store.transferAlias)) pending.push("alias de transferencia");
     if (!present(store.whatsappNumber)) pending.push("WhatsApp");
+    if (!present(store.instagramUrl)) pending.push("Instagram");
+    if (!present(store.commercialEmail)) pending.push("Gmail comercial");
+    if (!present(store.googleReviewUrl)) pending.push("link de reseñas de Google Maps");
     if (pending.length) {
       warn(`Datos de negocio pendientes en /admin/configuracion: ${pending.join(", ")}`);
     } else {
