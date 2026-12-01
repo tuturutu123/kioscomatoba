@@ -126,6 +126,70 @@ test("CRUD de producto, upload validado y reflejo en el catálogo", async ({ pag
   await expect(page.getByText("QA-E2E-Creado dado de baja")).toBeVisible();
 });
 
+test("escanear el código de barras abre la edición rápida del producto", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/productos");
+
+  // Código único por corrida para no chocar con un alta de QA anterior.
+  const barcode = `779${String(Date.now()).slice(-9)}0`.slice(0, 13);
+
+  await page.getByRole("button", { name: "Nuevo producto" }).click();
+  const createForm = page.locator("form").filter({ hasText: "Nuevo producto" }).last();
+  await createForm.getByLabel("Nombre").fill("QA-E2E-Escaneado");
+  await createForm.getByLabel("Código de barras").fill(barcode);
+  await createForm.getByLabel("Stock").fill("7");
+  await createForm.getByLabel("Precio ($)").fill("9.99");
+  await createForm.getByRole("button", { name: "Crear producto" }).click();
+  await expect(page.getByText("Producto creado")).toBeVisible();
+  await expect(page.getByText(`#${barcode}`)).toBeVisible();
+
+  await page.getByRole("button", { name: "Escanear código de barras" }).click();
+  const scannerInput = page.getByLabel("Código escaneado");
+  await scannerInput.fill(barcode);
+  await scannerInput.press("Enter");
+
+  const editForm = page.locator("form").filter({ hasText: "Edición rápida" }).last();
+  await expect(editForm).toBeVisible();
+  await expect(editForm.getByLabel("Nombre")).toHaveValue("QA-E2E-Escaneado");
+  await expect(editForm.getByLabel("Código de barras")).toHaveValue(barcode);
+  await editForm.getByRole("button", { name: "Cerrar" }).click();
+  await expect(editForm).toHaveCount(0);
+});
+
+test("importar el CSV de Stop crea y actualiza productos por código", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/productos");
+
+  const barcode = `779${String(Date.now()).slice(-9)}1`.slice(0, 13);
+  const csv = [
+    "codigo;nombre;precio;categoria;stock",
+    `${barcode};QA-E2E-Importado;1234,50;QA Categoría E2E;5`,
+  ].join("\n");
+
+  async function importCsv() {
+    await page.getByRole("button", { name: "Importar CSV (Stop)" }).click();
+    const form = page.locator("form").filter({ hasText: "Importar CSV (Stop)" }).last();
+    await form.locator('input[type="file"]').setInputFiles({
+      name: "productos.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csv, "utf8"),
+    });
+    await form.getByRole("button", { name: "Importar productos" }).click();
+    return form;
+  }
+
+  const createdForm = await importCsv();
+  await expect(createdForm.getByText("1 creados · 0 actualizados · 0 omitidos")).toBeVisible();
+  await createdForm.getByRole("button", { name: "Cerrar" }).click();
+
+  await page.getByPlaceholder("Buscar por nombre o código de barras...").fill(barcode);
+  await expect(page.getByText(`#${barcode}`)).toBeVisible();
+
+  const updatedForm = await importCsv();
+  await expect(updatedForm.getByText("0 creados · 1 actualizados · 0 omitidos")).toBeVisible();
+  await updatedForm.getByRole("button", { name: "Cerrar" }).click();
+});
+
 test("cambio de estado de pedido queda en auditoría", async ({ page, request }) => {
   // El pedido se crea acá para que el test no dependa del orden de los specs.
   const { qa } = JSON.parse(await readFile(STATE_FILE, "utf8"));

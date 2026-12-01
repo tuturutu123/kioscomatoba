@@ -21,6 +21,8 @@ export default async function AdminProductsPage() {
         id: product.id,
         name: product.name,
         slug: product.slug,
+        barcode: product.barcode,
+        description: product.description,
         price: product.price,
         compareAtPrice: product.compareAtPrice,
         stock: product.stock,

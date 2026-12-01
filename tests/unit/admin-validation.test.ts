@@ -3,6 +3,7 @@ import {
   bulkIncreaseSchema,
   comboSchema,
   productCreateSchema,
+  productPatchSchema,
   scheduleSchema,
   storeUpdateSchema,
   themeUpdateSchema,
@@ -47,6 +48,24 @@ describe("productCreateSchema", () => {
   it("rechaza campos extra y precios negativos", () => {
     expect(productCreateSchema.safeParse({ ...product, internalId: "x" }).success).toBe(false);
     expect(productCreateSchema.safeParse({ ...product, price: -1 }).success).toBe(false);
+  });
+
+  it("normaliza el código de barras y permite productos sin código", () => {
+    expect(productCreateSchema.parse({ ...product, barcode: " 779 1234567890 " }).barcode).toBe(
+      "7791234567890",
+    );
+    expect(productCreateSchema.parse({ ...product, barcode: "" }).barcode).toBeNull();
+    expect(productCreateSchema.parse({ ...product, barcode: null }).barcode).toBeNull();
+    expect(productCreateSchema.parse(product).barcode).toBeUndefined();
+    expect(productCreateSchema.safeParse({ ...product, barcode: "123" }).success).toBe(false);
+    expect(productCreateSchema.safeParse({ ...product, barcode: "77912345678A" }).success).toBe(
+      false,
+    );
+  });
+
+  it("un PATCH sin código no borra el existente", () => {
+    expect(productPatchSchema.parse({ price: 100 }).barcode).toBeUndefined();
+    expect(productPatchSchema.parse({ barcode: "" }).barcode).toBeNull();
   });
 });
 

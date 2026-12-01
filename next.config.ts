@@ -36,7 +36,8 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    // La cámara solo se usa desde /admin/productos (lector de códigos de barras).
+    value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
   },
   {
     key: "Cross-Origin-Opener-Policy",

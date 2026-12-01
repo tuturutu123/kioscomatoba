@@ -39,7 +39,10 @@ test("headers de seguridad reales en el build de producción", async ({ request 
   expect(headers["x-frame-options"]).toBe("DENY");
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
-  expect(headers["permissions-policy"]).toContain("camera=()");
+  // La cámara se habilita solo para el mismo origen: la usa el lector de
+  // códigos de barras de /admin/productos. El resto sigue bloqueado.
+  expect(headers["permissions-policy"]).toContain("camera=(self)");
+  expect(headers["permissions-policy"]).toContain("microphone=()");
   expect(headers["strict-transport-security"]).toContain("max-age=");
   expect(headers["x-powered-by"]).toBeUndefined();
 });

@@ -1,12 +1,30 @@
 import { z } from "zod";
 import { THEME_KEYS } from "@/lib/theme-keys";
 import { isAllowedImageUrl } from "@/lib/image-url";
+import { isValidBarcode, normalizeBarcode } from "@/lib/barcode";
 
 const imageUrl = z
   .string()
   .trim()
   .max(500)
   .refine(isAllowedImageUrl, "URL de imagen no permitida");
+
+/**
+ * Vacío o null = producto sin código; si viene, debe ser EAN-8, UPC-A o EAN-13.
+ * `undefined` se conserva para que un PATCH parcial no borre el código existente.
+ */
+const barcode = z
+  .union([z.string(), z.null()])
+  .optional()
+  .transform((value) => {
+    if (value === undefined) return undefined;
+    if (value === null) return null;
+    const normalized = normalizeBarcode(value);
+    return normalized === "" ? null : normalized;
+  })
+  .refine((value) => value === undefined || value === null || isValidBarcode(value), {
+    message: "Código de barras inválido: usá EAN-8, UPC-A (12) o EAN-13",
+  });
 
 const cents = z.number().int().min(0).max(100_000_000);
 const stock = z.number().int().min(0).max(1_000_000);
@@ -28,6 +46,7 @@ const dateString = z
 export const productPatchSchema = z
   .object({
     name: shortText.optional(),
+    barcode,
     description: z.string().trim().max(1000).nullable().optional(),
     price: cents.optional(),
     compareAtPrice: cents.nullable().optional(),
@@ -43,6 +62,7 @@ export const productPatchSchema = z
 export const productCreateSchema = z
   .object({
     name: shortText,
+    barcode,
     categoryId: z.string().min(1).max(60),
     price: cents,
     compareAtPrice: cents.nullable().optional(),

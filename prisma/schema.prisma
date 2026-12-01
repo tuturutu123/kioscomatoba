@@ -78,6 +78,7 @@ model Product {
   id             String      @id @default(cuid())
   name           String      @db.VarChar(180)
   slug           String      @unique @db.VarChar(180)
+  barcode        String?     @unique @db.VarChar(14)
   description    String?
   price          Int // centavos ARS
   compareAtPrice Int? // centavos ARS, null = sin oferta

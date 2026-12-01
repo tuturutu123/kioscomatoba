@@ -43,6 +43,16 @@ export async function readAdminJson<T extends z.ZodType>(
   return { ok: true, data: parsed.data };
 }
 
+/** Prisma no exporta la clase de error desde el cliente generado: basta el code. */
+export function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "P2002"
+  );
+}
+
 export function slugify(value: string) {
   return value
     .normalize("NFD")

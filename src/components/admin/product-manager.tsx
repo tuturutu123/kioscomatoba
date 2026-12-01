@@ -4,31 +4,25 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
+  FileUp,
   Pencil,
   Plus,
+  ScanBarcode,
   Search,
   TrendingUp,
-  Upload,
-  X,
   Trash2,
 } from "lucide-react";
 import { adminFetch, pesos } from "@/components/admin/admin-client";
-
-export type AdminProduct = {
-  id: string;
-  name: string;
-  slug: string;
-  price: number;
-  compareAtPrice: number | null;
-  stock: number;
-  imageUrl: string | null;
-  isActive: boolean;
-  isFeatured: boolean;
-  isOffer: boolean;
-  category: { id: string; name: string };
-};
-
-type Category = { id: string; name: string };
+import { ProductFormModal } from "@/components/admin/product-form-modal";
+import { ProductImport } from "@/components/admin/product-import";
+import { ProductScanner } from "@/components/admin/product-scanner";
+import {
+  draftFromProduct,
+  emptyProductDraft,
+  type AdminProduct,
+  type Category,
+  type ProductDraft,
+} from "@/components/admin/product-types";
 
 type Change = {
   id: string;
@@ -40,28 +34,11 @@ type Change = {
   newCompareAtPrice: number | null;
 };
 
-type NewProduct = {
-  name: string;
-  categoryId: string;
-  price: string;
-  stock: string;
-  compareAtPrice: string;
-  description: string;
-  imageUrl: string;
-  isFeatured: boolean;
-  isOffer: boolean;
-};
-
-const emptyProduct: NewProduct = {
-  name: "",
-  categoryId: "",
-  price: "",
-  stock: "0",
-  compareAtPrice: "",
-  description: "",
-  imageUrl: "",
-  isFeatured: false,
-  isOffer: false,
+type FormState = {
+  mode: "create" | "edit";
+  draft: ProductDraft;
+  productId?: string;
+  title?: string;
 };
 
 export function ProductManager({
@@ -86,9 +63,9 @@ export function ProductManager({
   const [preview, setPreview] = useState<Change[] | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
 
-  const [creating, setCreating] = useState(false);
-  const [newProduct, setNewProduct] = useState<NewProduct>(emptyProduct);
-  const [uploading, setUploading] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [formState, setFormState] = useState<FormState | null>(null);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -97,7 +74,8 @@ export function ProductManager({
         (!category || product.category.id === category) &&
         (!term ||
           product.name.toLowerCase().includes(term) ||
-          product.slug.includes(term)),
+          product.slug.includes(term) ||
+          (product.barcode ?? "").includes(term)),
     );
   }, [products, query, category]);
 
@@ -163,6 +141,28 @@ export function ProductManager({
     }
   }
 
+  function openCreate(prefill: Partial<ProductDraft> = {}) {
+    setFormState({
+      mode: "create",
+      draft: { ...emptyProductDraft, categoryId: categories[0]?.id ?? "", ...prefill },
+    });
+  }
+
+  function openEdit(product: AdminProduct, title?: string) {
+    setFormState({
+      mode: "edit",
+      productId: product.id,
+      draft: draftFromProduct(product),
+      title,
+    });
+  }
+
+  function handleSaved(savedMessage: string) {
+    setFormState(null);
+    setMessage(savedMessage);
+    router.refresh();
+  }
+
   function bulkBody(previewOnly: boolean) {
     return {
       scope,
@@ -209,51 +209,6 @@ export function ProductManager({
     }
   }
 
-  async function uploadImage(file: File) {
-    setUploading(true);
-    setError("");
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const data = await adminFetch<{ url: string }>("/api/admin/upload", {
-        method: "POST",
-        body: form,
-      });
-      setNewProduct((current) => ({ ...current, imageUrl: data.url }));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo subir la imagen");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function createProduct(event: React.FormEvent) {
-    event.preventDefault();
-    setError("");
-    try {
-      await adminFetch("/api/admin/products", {
-        method: "POST",
-        body: {
-          ...newProduct,
-          categoryId: newProduct.categoryId || categories[0]?.id,
-          price: Math.round(Number(newProduct.price) * 100),
-          stock: Number(newProduct.stock),
-          compareAtPrice: newProduct.compareAtPrice
-            ? Math.round(Number(newProduct.compareAtPrice) * 100)
-            : null,
-          description: newProduct.description || null,
-          imageUrl: newProduct.imageUrl || null,
-        },
-      });
-      setCreating(false);
-      setNewProduct(emptyProduct);
-      setMessage("Producto creado");
-      router.refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo crear el producto");
-    }
-  }
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -263,13 +218,29 @@ export function ProductManager({
             Precio y stock se guardan al tocar ✓. Los aumentos masivos siempre se previsualizan.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setCreating(true)}
-          className="btn-primary flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm"
-        >
-          <Plus size={16} /> Nuevo producto
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setScannerOpen(true)}
+            className="btn-outline flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold"
+          >
+            <ScanBarcode size={16} /> Escanear código de barras
+          </button>
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="btn-outline flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold"
+          >
+            <FileUp size={16} /> Importar CSV (Stop)
+          </button>
+          <button
+            type="button"
+            onClick={() => openCreate()}
+            className="btn-primary flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm"
+          >
+            <Plus size={16} /> Nuevo producto
+          </button>
+        </div>
       </div>
 
       {message && (
@@ -401,7 +372,7 @@ export function ProductManager({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar producto..."
+              placeholder="Buscar por nombre o código de barras..."
               className="w-full bg-transparent text-sm outline-none"
             />
           </label>
@@ -424,7 +395,7 @@ export function ProductManager({
         </p>
 
         <div className="no-scrollbar mt-2 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="muted-text text-[11px] uppercase tracking-wider">
               <tr>
                 <th className="py-2">Producto</th>
@@ -445,6 +416,9 @@ export function ProductManager({
                         {product.category.name}
                         {product.compareAtPrice ? ` · antes ${pesos(product.compareAtPrice)}` : ""}
                       </p>
+                      {product.barcode && (
+                        <p className="muted-text font-mono text-[10px]">#{product.barcode}</p>
+                      )}
                     </td>
                     <td className="py-3 pr-3">
                       <div className="flex items-center gap-1">
@@ -511,14 +485,24 @@ export function ProductManager({
                       </div>
                     </td>
                     <td className="py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => deactivate(product)}
-                        className="rounded-lg p-2 text-red-400 hover:bg-red-500/10"
-                        aria-label={`Dar de baja ${product.name}`}
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(product)}
+                          className="rounded-lg p-2 hover:bg-[var(--surface-2)]"
+                          aria-label={`Editar ${product.name}`}
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deactivate(product)}
+                          className="rounded-lg p-2 text-red-400 hover:bg-red-500/10"
+                          aria-label={`Dar de baja ${product.name}`}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -535,159 +519,45 @@ export function ProductManager({
         </div>
       </section>
 
-      {creating && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-          <form
-            onSubmit={createProduct}
-            className="surface-card anim-fade-up bottom-nav max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl p-5 sm:rounded-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black">Nuevo producto</h2>
-              <button
-                type="button"
-                onClick={() => setCreating(false)}
-                className="rounded-lg p-2 hover:bg-[var(--surface-2)]"
-                aria-label="Cerrar"
-              >
-                <X size={18} />
-              </button>
-            </div>
+      {formState && (
+        <ProductFormModal
+          mode={formState.mode}
+          initial={formState.draft}
+          productId={formState.productId}
+          title={formState.title}
+          categories={categories}
+          onClose={() => setFormState(null)}
+          onSaved={handleSaved}
+        />
+      )}
 
-            <div className="mt-4 space-y-3">
-              <label className="block text-xs font-bold">
-                Nombre
-                <input
-                  required
-                  minLength={2}
-                  maxLength={180}
-                  value={newProduct.name}
-                  onChange={(event) =>
-                    setNewProduct((current) => ({ ...current, name: event.target.value }))
-                  }
-                  className="input-field mt-1 min-h-11 w-full rounded-lg px-3 text-sm"
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="text-xs font-bold">
-                  Categoría
-                  <select
-                    value={newProduct.categoryId || categories[0]?.id || ""}
-                    onChange={(event) =>
-                      setNewProduct((current) => ({ ...current, categoryId: event.target.value }))
-                    }
-                    className="input-field mt-1 min-h-11 w-full rounded-lg px-3 text-sm"
-                  >
-                    {categories.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-xs font-bold">
-                  Stock
-                  <input
-                    type="number"
-                    min={0}
-                    value={newProduct.stock}
-                    onChange={(event) =>
-                      setNewProduct((current) => ({ ...current, stock: event.target.value }))
-                    }
-                    className="input-field mt-1 min-h-11 w-full rounded-lg px-3 text-sm"
-                  />
-                </label>
-                <label className="text-xs font-bold">
-                  Precio ($)
-                  <input
-                    type="number"
-                    required
-                    min={0}
-                    step="0.01"
-                    value={newProduct.price}
-                    onChange={(event) =>
-                      setNewProduct((current) => ({ ...current, price: event.target.value }))
-                    }
-                    className="input-field mt-1 min-h-11 w-full rounded-lg px-3 text-sm"
-                  />
-                </label>
-                <label className="text-xs font-bold">
-                  Precio anterior ($)
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={newProduct.compareAtPrice}
-                    onChange={(event) =>
-                      setNewProduct((current) => ({
-                        ...current,
-                        compareAtPrice: event.target.value,
-                      }))
-                    }
-                    className="input-field mt-1 min-h-11 w-full rounded-lg px-3 text-sm"
-                  />
-                </label>
-              </div>
-              <label className="block text-xs font-bold">
-                Descripción
-                <textarea
-                  rows={2}
-                  maxLength={1000}
-                  value={newProduct.description}
-                  onChange={(event) =>
-                    setNewProduct((current) => ({ ...current, description: event.target.value }))
-                  }
-                  className="input-field mt-1 w-full rounded-lg px-3 py-2 text-sm"
-                />
-              </label>
-              <div>
-                <p className="text-xs font-bold">Imagen</p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <label className="btn-outline flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-bold">
-                    <Upload size={14} /> {uploading ? "Subiendo..." : "Elegir imagen"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) void uploadImage(file);
-                      }}
-                    />
-                  </label>
-                  <span className="muted-text truncate text-[11px]">
-                    {newProduct.imageUrl || "JPG, PNG o WebP · máx. 2 MB"}
-                  </span>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                {(
-                  [
-                    ["isFeatured", "Destacado"],
-                    ["isOffer", "Oferta"],
-                  ] as const
-                ).map(([field, label]) => (
-                  <label key={field} className="flex items-center gap-2 text-xs font-bold">
-                    <input
-                      type="checkbox"
-                      checked={newProduct[field]}
-                      onChange={(event) =>
-                        setNewProduct((current) => ({ ...current, [field]: event.target.checked }))
-                      }
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </div>
+      {scannerOpen && (
+        <ProductScanner
+          onClose={() => setScannerOpen(false)}
+          onFound={(product) => {
+            setScannerOpen(false);
+            openEdit(product, "Edición rápida");
+          }}
+          onMissing={(barcode, suggestion) => {
+            setScannerOpen(false);
+            openCreate({
+              barcode,
+              name: suggestion?.name ?? "",
+            });
+          }}
+        />
+      )}
 
-            <button
-              type="submit"
-              className="btn-primary mt-5 min-h-12 w-full rounded-xl text-sm font-bold"
-            >
-              <Pencil size={15} className="mr-2 inline" /> Crear producto
-            </button>
-          </form>
-        </div>
+      {importOpen && (
+        <ProductImport
+          onClose={() => setImportOpen(false)}
+          onImported={(result) => {
+            setMessage(
+              `Importación CSV: ${result.created} creados, ${result.updated} actualizados, ${result.skipped} omitidos`,
+            );
+            router.refresh();
+          }}
+        />
       )}
     </div>
   );

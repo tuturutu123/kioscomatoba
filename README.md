@@ -8,11 +8,11 @@ La especificación completa está en [`SPEC.md`](./SPEC.md). El texto listo para
 
 - [x] **Fase 1 — Base y seguridad:** Prisma 7 + PostgreSQL, seed realista, headers de seguridad, CSP con nonce, login con cookies HttpOnly, rate limiting atómico en PostgreSQL, bloqueo por intentos fallidos, 2FA TOTP opcional, revocación de sesiones y `AuditLog`.
 - [x] **Fase 2 — Tienda pública:** tema nocturno permanente con variables CSS y schedules desactivados; home, catálogo con buscador/filtros, combos, carrito persistido, checkout dentro del drawer y `POST /api/orders` transaccional (stock atómico, `MTB-XXXX`, link `wa.me`).
-- [x] **Fase 3 — Panel administrativo:** dashboard con KPIs, ABM de productos/categorías/combos, edición inline de precio y stock, aumentos masivos con previsualización, pedidos (con devolución de stock al cancelar), festividades, configuración, auditoría, usuarios y carga de imágenes validada.
+- [x] **Fase 3 — Panel administrativo:** dashboard con KPIs, ABM de productos/categorías/combos, edición inline de precio y stock, aumentos masivos con previsualización, pedidos (con devolución de stock al cancelar), festividades, configuración, auditoría, usuarios y carga de imágenes validada. Incluye códigos de barras EAN-8/UPC-A/EAN-13 con escáner USB o cámara e importación CSV del sistema de gestión (Stop).
 - [x] **Fase 4 — Cierre de producción:** validación de entorno, uploads en Cloudflare R2, service worker sin caché privada, páginas de error/SEO, `theme-color` por festividad, guard estricto de `/admin/usuarios` y QA HTTP sobre datos reales.
 - [x] **Fase 5 — Marco legal:** contratos de adhesión, privacidad, cookies, botón de arrepentimiento y aviso de uso de IA publicados y enlazados desde el footer, el hero y el checkout; datos del proveedor editables en `/admin/configuracion`.
 - [x] **Fase 6 — Deploy portable:** `output: "standalone"`, Dockerfile multi-stage no-root con `PORT` dinámico, `docker-compose.yml` con PostgreSQL y migraciones one-shot, healthcheck `/api/health`, IP real detrás de Cloudflare y allowlist de imágenes R2.
-- [x] **Fase 7 — QA y cierre:** 36 tests unitarios (Vitest) + 16 E2E (Playwright) contra el build `standalone`, limpieza determinista y `npm run deploy:check` como preflight.
+- [x] **Fase 7 — QA y cierre:** 56 tests unitarios (Vitest) + 22 E2E (Playwright) contra el build `standalone`, limpieza determinista y `npm run deploy:check` como preflight.
 - [ ] **Pendiente para el deploy (datos, no código):** completar en `/admin/configuracion` la razón social, CUIT, email de atención, WhatsApp, alias, horarios/costo de delivery y catálogo final con precios reales; aprovisionar PostgreSQL + Cloudflare R2 + dominio en Railway o VPS. `npm run deploy:check` lista lo que falta sin inventar valores.
 
 ## Puesta en marcha
@@ -52,6 +52,14 @@ npm run dev
 
 Los enlaces de contacto se cargan en `/admin/configuracion` → **Redes, contacto y reseñas** (no se inventan valores). Con `GOOGLE_REVIEW_URL` cargado, el checkout ofrece "Puntuanos 5 estrellas" al confirmar y `/admin/pedidos` tiene un botón **Pedir reseña** que abre WhatsApp con el mensaje prearmado para el cliente. El envío automático sin intervención requeriría WhatsApp Business API; acá queda como enlace `wa.me`, igual que el resto del flujo.
 
+## Códigos de barras e importación CSV
+
+En `/admin/productos`:
+
+- **Escanear código de barras** abre un buscador con dos modos: el lector USB queda enfocado y busca al presionar `Enter`, o se usa la cámara trasera del celular (`facingMode: environment`) con `@zxing/browser`. Si el código ya existe abre la edición rápida; si no, abre el alta con el código precargado y, cuando hay internet, sugiere nombre/marca desde Open Food Facts (timeout 2,5 s, nunca bloquea el alta).
+- **Importar CSV (Stop)** acepta archivos `.csv` con separador `;` o `,` en UTF-8 o Latin-1. Reconoce columnas flexibles (`codigo`/`barcode`/`ean`, `nombre`/`descripcion`, `precio`/`precio_venta`, `categoria`/`rubro`, `stock`). Si el código existe actualiza precio y stock; si no, crea el producto en la categoría indicada o en **General**. Devuelve el resumen `{ created, updated, skipped, errors }`.
+- Los códigos se normalizan (sin espacios ni guiones), son únicos y se validan como EAN-8, UPC-A (12) o EAN-13; un código repetido responde `409` con el nombre del producto que ya lo usa. El buscador del panel también filtra por código.
+
 ## Deploy portable (Railway / Coolify / Dokploy)
 
 El `Dockerfile` compila con Node 22 Alpine y genera `output: "standalone"`. Corre como usuario `nextjs` (no-root), escucha en `HOSTNAME=0.0.0.0` y respeta el `PORT` que inyecta la plataforma. El healthcheck del contenedor usa `/api/health`.
@@ -75,12 +83,12 @@ Los pasos completos de DNS en Cloudflare, variables obligatorias y creación del
 
 | Comando | Uso |
 | --- | --- |
-| `npm run verify` | Lint + tipos + 36 tests unitarios + build + auditoría en un solo comando (lo que corre CI) |
+| `npm run verify` | Lint + tipos + 56 tests unitarios + build + auditoría en un solo comando (lo que corre CI) |
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm run lint` | ESLint (config plana de Next 16) |
 | `npm run build` | Build de producción |
-| `npm test` | 36 tests unitarios (Vitest, lógica pura y regresiones de seguridad) |
-| `npm run test:e2e` | 16 tests E2E (Playwright) contra `.next/standalone`, desktop + móvil 390×844 |
+| `npm test` | 56 tests unitarios (Vitest, lógica pura y regresiones de seguridad) |
+| `npm run test:e2e` | 22 tests E2E (Playwright) contra `.next/standalone`, desktop + móvil 390×844 |
 | `npm run deploy:check` | Preflight: variables, R2, DB, admin y datos de negocio pendientes |
 | `npm run db:generate` | Regenerar Prisma Client tras cambiar el schema |
 | `npm run db:migrate` | Migración de desarrollo interactiva |
@@ -93,7 +101,7 @@ Los pasos completos de DNS en Cloudflare, variables obligatorias y creación del
 ### QA
 
 - **CI:** `.github/workflows/ci.yml` corre `npm run verify` en cada push/PR a `main` con Node 22 y una `DATABASE_URL` ficticia solo para generar Prisma y compilar. El E2E queda manual porque necesita DB y R2 reales.
-- **Unitario:** `npm test` (Vitest, entorno Node, sin DB). Cubre importes URLs permitidas, IP detrás de proxy, esquemas Zod, sesiones/cifrado/2FA/rate limit, resolución de tema y textos legales.
+- **Unitario:** `npm test` (Vitest, entorno Node, sin DB). Cubre importes, URLs permitidas, IP detrás de proxy, esquemas Zod, normalización de códigos de barras, parser/upsert del CSV, sesiones/cifrado/2FA/rate limit, resolución de tema y textos legales.
 - **E2E:** `npm run build && npm run test:e2e`. La suite usa `scripts/e2e-server.mjs` para servir `.next/standalone/server.js` en el puerto 3005 (nunca `next dev`), inyecta IPs sintéticas por test y falla ante `pageerror`, `console.error`, HTTP ≥ 500 u overflow horizontal en móvil. `global-teardown` restaura DB, tema y `public/uploads`.
 - **Estabilidad visual:** las tarjetas usan un fade-in de opacidad único (sin `animation-timeline: view()` ni transforms animados) para que el hover no pelee con la animación y ninguna tarjeta quede invisible al scrollear rápido o volver atrás. Se eliminaron `content-visibility` y el halo estático heredado del cursor.
 
@@ -107,7 +115,7 @@ Los pasos completos de DNS en Cloudflare, variables obligatorias y creación del
 - Zod `.strict()` en todos los endpoints; honeypot en login y pedidos; rate limit 5/15 min por IP+email **y por cuenta** en login (segundo bucket evita evasión rotando `X-Forwarded-For`) y 10/10 min por IP en pedidos, con UPSERT atómico en `RateLimitHit`. En producción falla cerrado si la DB no responde.
 - Los fallos de-password y de TOTP cuentan para el bloqueo de 15 min tras 5 intentos.
 - 2FA TOTP opcional con el secreto cifrado AES-256-GCM en la DB.
-- CSP con nonce por request, HSTS en producción, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` para `/admin/*` y `must-revalidate` para `/sw.js`.
+- CSP con nonce por request, HSTS en producción, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (cámara habilitada solo para el mismo origen, necesaria para el escáner; micrófono/geolocalización/pagos/USB bloqueados), `Cache-Control: no-store` para `/admin/*` y `must-revalidate` para `/sw.js`.
 - Auditoría de login, bloqueos, cambios de stock/precio, aumentos masivos, configuración y 2FA en `AuditLog`.
 - Imágenes remotas: allowlist HTTPS en componentes y validación de `imageUrl` en el panel. Las subidas se validan por MIME + magic bytes (JPG/PNG/WebP, ≤2 MB), se guardan con nombre UUID en Cloudflare R2 y se rechazan SVG/HTML.
 - La IP del cliente se toma de `cf-connecting-ip` o `x-forwarded-for` solo cuando el operador activa `TRUST_CLOUDFLARE` / `TRUST_PROXY`; se valida que sea una IP real para evitar spoofing trivial.
