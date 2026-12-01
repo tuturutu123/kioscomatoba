@@ -7,7 +7,7 @@ import type { ProductCardData } from "@/components/product-card";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Catálogo | Kiosco Matoba 24HS",
+  title: "Catálogo",
   description: "Todos los productos del kiosco de Villa María.",
 };
 

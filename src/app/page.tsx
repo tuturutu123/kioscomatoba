@@ -35,7 +35,7 @@ export default async function HomePage() {
             <Zap size={14} className="promo-text" /> SIEMPRE ABIERTO
           </span>
           <h1 className="mt-4 text-3xl font-black leading-tight tracking-tight sm:mt-6 sm:text-6xl">
-            El kiosco de Villa María,
+            El kiosco de Villa María,{" "}
             <br />
             <span className="accent-text">las 24 horas</span>
           </h1>

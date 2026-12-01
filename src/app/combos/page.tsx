@@ -6,7 +6,7 @@ import { MessageCircle } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Combos y promociones | Kiosco Matoba 24HS",
+  title: "Combos y promociones",
   description: "Combos y ofertas vigentes del kiosco Matoba en Villa María.",
 };
 
